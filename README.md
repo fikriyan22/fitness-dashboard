@@ -1,0 +1,90 @@
+# Fitness Dashboard
+
+Source-only public edition for [wortelbiru/fitness-dashboard](https://github.com/wortelbiru/fitness-dashboard). A Python standard-library server and two standalone HTML/JavaScript dashboards. No package manager, build step, CDN, or installation is required.
+
+## Quickstart
+
+Requires Python 3.10+ and a modern browser. Run from the repository directory:
+
+```sh
+python3 --version
+export FITNESS_HOST=127.0.0.1
+export FITNESS_PORT=8090
+export FITNESS_COACH_REGISTRATION_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+python3 server.py
+```
+
+Open `http://127.0.0.1:8090/master`. Select **Register**, choose a new coach username and a password of at least 12 characters, and enter the operator key set above. Retrieve that key privately from your process environment; do not share or commit it. The server creates no accounts or known passwords on startup. Leaving the key unset disables coach registration. Anyone holding this key can create a coach, so remove it from the server environment and restart your own instance after registration if you want to close registration.
+
+From the coach panel, generate an invite code. Clients register at `http://127.0.0.1:8090/` with their own username, password, and invite. Invites expire after seven days, are single-use, and can be revoked. Coaches can use **My Dashboard** to access their own tracker. Clients can enter their own measurements and choose **Use starter plan (no AI)** during onboarding, or coaches can assign a template. AI is optional.
+
+Stop this instance with Ctrl-C. Restart with the same data directory to retain accounts, sessions, programs, and tracking. This distribution does not automatically discover or import old JSON records.
+
+## Features
+
+- Multiple accounts, salted PBKDF2 password hashes, cookie sessions, login/logout, and persisted sessions.
+- Coach/client ownership, invite generation/revocation, client summaries, coaching notes, reusable templates, and program assignment.
+- SQLite state tracking with version timestamps and weekly rollover/history; browser local storage supports synchronization and UI preferences.
+- Gym/home starter plans, exercise rotations, completion and load tracking, warmups, nutrition planning, water, and optional supplement checklists.
+- Optional OpenAI-compatible prescription generation with intake filtering, equipment checks, structured validation, and at most one repair of invalid output. Failed AI generation preserves the previous program.
+
+Starter exercises and meal examples are generic templates. Measurements, scan dates, personal notes, working weights, goals, and history are not prepopulated from any person. Calculated nutrition and goal estimates are planning aids, not measured health data or medical advice. Confirm equipment, exercise choices, loads, and any restrictions yourself; seek qualified advice for health concerns.
+
+## Configuration
+
+The server reads **process environment variables only**. `.env.example` documents blank placeholders; `.env` files are not loaded. Export values in your shell or supply them through your own service manager. Empty `FITNESS_DATA_DIR` uses the default.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FITNESS_HOST` | `127.0.0.1` | Bind address; keep localhost for local use. |
+| `FITNESS_PORT` | `8090` | TCP port; `0` selects an unused port for tests. |
+| `FITNESS_DATA_DIR` | `data` beside `server.py` | Private writable SQLite/archive directory; relative paths resolve from the working directory. |
+| `FITNESS_COACH_REGISTRATION_KEY` | unset | Operator-supplied coach signup key; signup disabled when unset. |
+| `FITNESS_AI_URL` | unset | Full HTTP(S) chat completion endpoint, e.g. `https://provider.example/v1/chat/completions`. |
+| `FITNESS_AI_MODEL` | unset | Provider model identifier. |
+| `FITNESS_AI_API_KEY` | unset | Provider bearer credential. |
+| `FITNESS_AI_TIMEOUT` | `60` | Request timeout in seconds, integer 1–600. |
+
+AI is disabled unless URL, model, and key are all explicitly supplied. Partial/invalid configuration fails at startup. There is one configured provider and no private fallback, file-based credential lookup, or host configuration discovery. Use HTTPS for a remote provider; HTTP is supported for a provider you operate locally. Redirects are rejected to keep credentials on the configured endpoint.
+
+## Privacy and AI data flow
+
+Accounts, salted password hashes, session tokens, invites, templates, user state, and weekly summaries are stored in `FITNESS_DATA_DIR/fitness.db` (including SQLite journal files). The browser keeps per-account dashboard state in local storage on the same origin. Coaches can read and modify their own clients' state and view their own tracker. Other coaches cannot access those clients through the API. Account deletion archives the client's state in the private data directory; it is **not** a comprehensive erasure function, and history/backups/browser copies may remain.
+
+Ordinary tracking does not contact an AI service. Choosing AI generation sends the explicitly assembled intake to the configured endpoint: supplied age/sex/height/weight/body fat, goals, schedule, activity/diet/preferences, equipment inventory, reported medical/joint flags, notes/aspirations, and any confirmed exercise-specific load context. Unknown top-level fields, account identity, raw daily tracking, and arbitrary history are excluded by the prescription filter. User-written free text can still contain identifying information. A repair request also sends the first provider response and validation errors. The service receives the provider API key as an authorization header. Review the provider's retention/privacy policy and the intake before using AI. Provider output is validated but cannot guarantee exercise safety or clinical accuracy.
+
+No cloud telemetry, email delivery, or analytics is configured. Local server access/error logs and browser storage can still reveal account activity. Keep the data directory, backups, logs, operator key, and provider credentials private. Avoid shared browser profiles and clear site storage when appropriate.
+
+## Verification (no installs, no real AI requests)
+
+All runtime fixtures use Python temporary directories, honoring `TMPDIR`; HTTP smoke binds only unused localhost ports. The subprocess smoke starts and stops only servers it creates. Tests never read another dashboard or runtime directory. AI tests use mocked responses or the disabled-provider path.
+
+```sh
+export TMPDIR="$(mktemp -d)"
+python3 -m py_compile server.py db.py prescription.py && python3 -m unittest discover -s scripts
+python3 scripts/test_sqlite_migration.py
+node scripts/test_global_prescription.js
+python3 scripts/verify_public.py --require-node
+```
+
+Node is used only if already installed: the VM regression suite exercises actual inline dashboard JavaScript with mock DOM/storage/fetch. The publication validator syntax-checks inline scripts in **both** HTML pages with `node --check`. Without Node, omit `--require-node` for a scan that clearly reports skipped JS syntax validation. No packages are installed. The unittest suite includes synthetic JSON migration, rollover, AI validation/repair, source scan negative fixtures, and independent real HTTP signup/login/state/restart/access-control smoke.
+
+## Source-only publication review
+
+Publish only the explicit manifest in `scripts/verify_public.py`: the three Python modules, two HTML pages, touch icon, README, mirrored instruction docs, `.gitignore`, `.env.example`, and the seven listed scripts. Never publish `data`, databases/journals, account/session files, logs, backups, exports, `output`, real environment files, or caches. `.gitignore` is defense in depth; it does not remove previously tracked files.
+
+`python3 scripts/verify_public.py --require-node` reads only these candidates, rejects suspicious host paths, credential patterns, endpoints, literal account privileges, bootstrap passwords, populated measurement defaults, and icon metadata. It withholds matched values. On a clean source-only export, run:
+
+```sh
+python3 scripts/verify_public.py --root /path/to/source-export --strict-tree --require-node
+```
+
+`--strict-tree` also rejects unlisted files/directories (except `.git` metadata); run it before creating interpreter caches in the export. The normal scan intentionally does not approve or inspect runtime/output files. This is a heuristic privacy gate: manually review arbitrary prose, assets, the exact staged file list, and any future changes before publication. No license is supplied here; establish licensing/provenance before choosing one.
+
+## Deployment limitations
+
+This is a local/self-hosted prototype, **not production-ready**. Python's development HTTP server provides no TLS, request throttling, comprehensive input/body limits, or hardened public signup controls. Cookies are HttpOnly/SameSite=Lax but lack Secure on this HTTP server. Session/state synchronization and multi-request read-modify-write operations are not designed for multiple workers or hostile concurrent traffic. Server and browser timezone differences can affect weekly rollover.
+
+Only `/`, `/index.html`, `/master`, `/master/`, `/master.html`, and `/apple-touch-icon.png` are served as static assets. All other static paths (including Python source, configuration, dotfiles, runtime databases, and directory listings) return 404 for GET and HEAD. Authentication and ownership checks protect the state APIs. This allowlist does not make the server production-hardened.
+
+Keep the default loopback binding. Public exposure requires an independent security review, TLS/reverse proxy configuration, secure cookies, rate/body limits, CSRF/origin policy review, reliable backups and erasure policy, and concurrency design. Do not mount the repository/data directory as an unrestricted static web root. This work does not deploy or configure any service.

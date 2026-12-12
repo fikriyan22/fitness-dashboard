@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#09090b">
+<title>Master Protocol - Coach Dashboard</title>
+<style>
+
+:root {
+  --bg-base: #09090b;
+  --bg-subtle: #0d0e12;
+  --bg-surface: #121318;
+  --bg-card: #14151b;
+  --bg-card-hover: #191b22;
+  --bg-elevated: #1e2029;
+  --bg-input: #0b0c10;
+  --bg-input-focus: #13141a;
+  --border-subtle: rgba(255,255,255,0.05);
+  --border-default: rgba(255,255,255,0.08);
+  --border-hover: rgba(255,255,255,0.16);
+  --border-strong: rgba(255,255,255,0.24);
+  --accent: #d4a017;
+  --accent-light: #f0c940;
+  --accent-dim: rgba(212,160,23,0.09);
+  --accent-hover: #b8860b;
+  --accent-text: #f0c940;
+  --emerald: #10b981;
+  --emerald-light: #34d399;
+  --emerald-dim: rgba(16,185,129,0.09);
+  --cyan: #38bdf8;
+  --cyan-light: #7dd3fc;
+  --amber: #f59e0b;
+  --amber-light: #fbbf24;
+  --amber-dim: rgba(245,158,11,0.09);
+  --rose: #ef4444;
+  --rose-dim: rgba(239,68,68,0.09);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-dim: #52525b;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, monospace;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --transition-fast: 0.12s ease;
+  --transition-normal: 0.2s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { background-color: var(--bg-base); color: var(--text-primary); }
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Auth Overlay */
+.auth-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--bg-base);
+  display: flex; align-items: center; justify-content: center;
+}
+.auth-box {
+  width: 100%; max-width: 380px; padding: 32px 24px;
+  background: var(--bg-card); border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+.auth-brand {
+  text-align: center; margin-bottom: 24px;
+}
+.auth-brand h1 {
+  font-family: var(--font-mono); font-size: 1.1rem; font-weight: 700;
+  letter-spacing: 0.12em; color: var(--accent-light);
+  text-transform: uppercase;
+}
+.auth-brand p {
+  font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;
+}
+.auth-tabs {
+  display: flex; gap: 0; margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-default);
+}
+.auth-tab {
+  flex: 1; padding: 8px; text-align: center; cursor: pointer;
+  font-size: 0.82rem; color: var(--text-muted); background: none; border: none;
+  border-bottom: 2px solid transparent; transition: all var(--transition-fast);
+}
+.auth-tab.active {
+  color: var(--accent-light); border-bottom-color: var(--accent);
+}
+.auth-field { margin-bottom: 14px; }
+.auth-field label {
+  display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px;
+}
+.auth-field input {
+  width: 100%; padding: 9px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default); background: var(--bg-input);
+  color: var(--text-primary); font-size: 0.85rem;
+  transition: border-color var(--transition-fast);
+}
+.auth-field input:focus {
+  outline: none; border-color: var(--accent); background: var(--bg-input-focus);
+}
+.auth-error {
+  display: none; color: var(--rose); font-size: 0.78rem;
+  margin-bottom: 10px; padding: 6px 10px; background: var(--rose-dim);
+  border-radius: var(--radius-sm);
+}
+.auth-remember {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.78rem; color: var(--text-secondary);
+  margin-bottom: 14px; cursor: pointer;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 16px; border-radius: var(--radius-sm);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border-default); background: var(--bg-surface);
+  color: var(--text-primary); transition: all var(--transition-fast);
+}
+.btn:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-accent {
+  background: var(--accent); color: #09090b; border-color: var(--accent);
+  font-weight: 700;
+}
+.btn-accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-sm { padding: 5px 10px; font-size: 0.75rem; }
+.btn-block { width: 100%; }
+
+/* Header */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; border-bottom: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+}
+.header-brand {
+  display: flex; align-items: center; gap: 10px;
+}
+.header-brand h1 {
+  font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700;
+  letter-spacing: 0.1em; color: var(--accent-light); text-transform: uppercase;
+}
+.header-right {
+  display: flex; align-items: center; gap: 12px;
+}
+.coach-badge {
+  font-size: 0.75rem; color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent-dim); border: 1.5px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700; color: var(--accent-light);
+  font-family: var(--font-mono);
+}
+
+/* Main content */
+.main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+/* Analytics Row */
+.analytics-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg-card); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: 16px;
+}
+.stat-card .stat-label {
+  font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase;
+  letter-spacing: 0.06em; font-weight: 600; margin-bottom: 6px;
+}
+.stat-card .stat-value {
+  font-size: 1.6rem; font-weight: 700; font-family: var(--font-mono);
+  color: var(--text-primary); font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.stat-card .stat-sub {
+  font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;
+}
+
+/* Section titles */
+.section-title {
+  font-size: 0.92rem; font-weight: 700; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+/* Search bar */
+.search-bar {
+  width: 100%; padding: 9px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default); background: var(--bg-input);
+  color: var(--text-primary); font-size: 0.82rem; margin-bottom: 16px;
+}
+.search-bar:focus { outline: none; border-color: var(--accent); }
+
+/* Client grid */
+.client-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  margin-bottom: 24px;
+}
+.client-card {
+  background: var(--bg-card); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: 16px; cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.client-card:hover {
+  border-color: var(--accent); background: var(--bg-card-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.client-card .cc-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+}
+.client-card .cc-name {
+  font-size: 0.92rem; font-weight: 600; color: var(--text-primary);
+  line-height: 1.2;
+}
+.client-card .cc-program {
+  font-size: 0.74rem; color: var(--text-muted); margin-bottom: 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.client-card .cc-stats-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; background: var(--bg-surface);
+  border-radius: var(--radius-sm); margin-bottom: 10px;
+  font-family: var(--font-mono); font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.client-card .cc-stat-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.client-card .cc-stat-val { font-weight: 700; color: var(--text-primary); }
+.client-card .cc-stat-lbl { font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; font-family: var(--font-sans); }
+.client-card .cc-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px;
+}
+
+/* Activity Strip */
+.activity-strip {
+  display: flex; align-items: center; gap: 4px; margin-bottom: 10px;
+}
+.activity-pill {
+  flex: 1; height: 18px; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; font-family: var(--font-mono); font-weight: 600;
+  background: rgba(255,255,255,0.03); color: var(--text-dim);
+  border: 1px solid rgba(255,255,255,0.04);
+  transition: all var(--transition-fast);
+}
+.activity-pill.active {
+  background: var(--emerald-dim); color: var(--emerald-light);
+  border-color: rgba(16,185,129,0.35); font-weight: 700;
+}
+.activity-pill.today {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.compliance-bar {
+  width: 100%; height: 5px; background: var(--bg-elevated);
+  border-radius: 3px; overflow: hidden;
+}
+.compliance-fill {
+  height: 100%; border-radius: 3px;
+  transition: width var(--transition-normal);
+}
+.status-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 3px;
+  font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+  font-family: var(--font-mono); letter-spacing: 0.04em;
+}
+.status-on_track { background: var(--emerald-dim); color: var(--emerald-light); border: 1px solid rgba(16,185,129,0.2); }
+.status-needs_attention { background: var(--amber-dim); color: var(--amber-light); border: 1px solid rgba(245,158,11,0.2); }
+.status-inactive { background: var(--rose-dim); color: var(--rose); border: 1px solid rgba(239,68,68,0.2); }
+
+/* Drawer overlay */
+.drawer-overlay {
+  position: fixed; inset: 0; z-index: 5000;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.24s ease;
+  display: flex; justify-content: flex-end;
+}
+.drawer-overlay.active {
+  opacity: 1; pointer-events: auto;
+}
+.drawer {
+  background: var(--bg-surface); border-left: 1px solid var(--border-default);
+  width: 100%; max-width: 820px; height: 100vh;
+  box-shadow: -16px 0 40px rgba(0,0,0,0.6);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.drawer-overlay.active .drawer {
+  transform: translateX(0);
+}
+.drawer-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 24px; border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-card); flex-shrink: 0;
+}
+.drawer-client-info {
+  display: flex; align-items: center; gap: 12px;
+}
+.drawer-controls {
+  display: flex; align-items: center; gap: 12px;
+}
+.drawer-nav {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--bg-surface); padding: 3px 6px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+}
+.nav-btn {
+  background: transparent; border: none;
+  color: var(--text-secondary); border-radius: 4px;
+  padding: 4px 8px; font-size: 0.74rem; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+  transition: all var(--transition-fast);
+}
+.nav-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-card-hover); }
+.nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.nav-count {
+  font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono);
+  padding: 0 4px; font-variant-numeric: tabular-nums;
+}
+.drawer-close {
+  background: none; border: none; color: var(--text-muted); cursor: pointer;
+  font-size: 1.4rem; padding: 4px 8px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition-fast);
+}
+.drawer-close:hover { color: var(--text-primary); background: var(--bg-card-hover); }
+.drawer-body {
+  flex: 1; overflow-y: auto; padding: 24px;
+}
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 0; border-bottom: 1px solid var(--border-default);
+  margin-bottom: 16px; flex-shrink: 0;
+}
+.tab-btn {
+  padding: 10px 18px; font-size: 0.82rem; cursor: pointer;
+  background: none; border: none; color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  transition: all var(--transition-fast); font-weight: 500;
+}
+.tab-btn.active { color: var(--accent-light); border-bottom-color: var(--accent); font-weight: 600; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Progress Chart */
+.chart-card {
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px;
+}
+.chart-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px;
+}
+.chart-title {
+  font-size: 0.76rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--text-muted);
+}
+.chart-trend {
+  font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px;
+  border-radius: var(--radius-sm); font-weight: 600;
+}
+.chart-trend-down { background: var(--emerald-dim); color: var(--emerald-light); border: 1px solid rgba(16,185,129,0.3); }
+.chart-trend-up { background: var(--amber-dim); color: var(--amber-light); border: 1px solid rgba(245,158,11,0.3); }
+.chart-trend-stable { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-default); }
+.chart-svg-box {
+  width: 100%; height: auto; overflow: hidden;
+}
+
+/* History Logs */
+.hist-table {
+  width: 100%; border-collapse: collapse; font-size: 0.76rem;
+  margin-bottom: 20px;
+}
+.hist-table th {
+  text-align: left; padding: 6px 10px; color: var(--text-muted);
+  font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.hist-table td {
+  padding: 9px 10px; border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+}
+.session-card {
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px;
+}
+.session-date {
+  font-size: 0.78rem; font-weight: 700; color: var(--accent-light);
+  margin-bottom: 8px; font-family: var(--font-mono);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.session-chips {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+}
+.session-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 4px; font-size: 0.72rem;
+  background: var(--bg-card); border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+.session-chip strong { color: var(--text-primary); font-family: var(--font-mono); }
+
+/* Invite section */
+.invite-section {
+  background: var(--bg-card); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: 16px; margin-bottom: 24px;
+}
+.invite-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+}
+.invite-row:last-child { border-bottom: none; }
+.invite-code {
+  font-family: var(--font-mono); font-weight: 700; color: var(--accent-light);
+  letter-spacing: 0.08em;
+}
+
+/* Toast */
+.toast-container {
+  position: fixed; top: 16px; right: 16px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  padding: 10px 16px; border-radius: var(--radius-sm);
+  background: var(--bg-elevated); border: 1px solid var(--border-default);
+  color: var(--text-primary); font-size: 0.8rem;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Notes */
+.note-item {
+  padding: 10px; margin-bottom: 8px;
+  background: var(--bg-surface); border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+}
+.note-item .note-text { font-size: 0.82rem; color: var(--text-primary); margin-bottom: 4px; }
+.note-item .note-meta { font-size: 0.68rem; color: var(--text-muted); }
+
+/* Stats grid in detail */
+.detail-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin-bottom: 16px;
+}
+.detail-stat {
+  background: var(--bg-surface); border-radius: var(--radius-sm); padding: 12px;
+  text-align: center;
+}
+.detail-stat .ds-val {
+  font-size: 1.3rem; font-weight: 700; font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.detail-stat .ds-lbl {
+  font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase;
+  letter-spacing: 0.04em; margin-top: 2px;
+}
+
+/* Exercise list */
+.exercise-list { margin-bottom: 16px; }
+.exercise-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; background: var(--bg-surface);
+  border-radius: var(--radius-sm); margin-bottom: 4px;
+  font-size: 0.8rem;
+}
+.exercise-item .ex-name { flex: 1; font-weight: 500; }
+.exercise-item .ex-detail { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.72rem; }
+
+/* Workout day header */
+.workout-day-header {
+  font-size: 0.82rem; font-weight: 700; color: var(--accent-light);
+  margin: 14px 0 8px; padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 40px 20px;
+  color: var(--text-muted); font-size: 0.85rem;
+}
+
+/* Textarea */
+textarea {
+  width: 100%; padding: 9px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default); background: var(--bg-input);
+  color: var(--text-primary); font-size: 0.82rem; font-family: var(--font-sans);
+  resize: vertical; min-height: 60px;
+}
+textarea:focus { outline: none; border-color: var(--accent); }
+
+/* Workout Editor */
+.we-day {
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;
+}
+.we-day-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.we-day-header input {
+  padding: 5px 8px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default); background: var(--bg-input);
+  color: var(--text-primary); font-size: 0.78rem;
+}
+.we-day-header input:focus { outline: none; border-color: var(--accent); }
+.we-day-header .we-day-name { flex: 1; min-width: 120px; font-weight: 600; }
+.we-day-header .we-day-day { width: 100px; }
+.we-day-header .we-day-subtitle { flex: 2; min-width: 140px; }
+.we-ex-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+.we-ex-table th {
+  text-align: left; padding: 4px 6px; color: var(--text-muted);
+  font-weight: 600; font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.04em; border-bottom: 1px solid var(--border-subtle);
+}
+.we-ex-table td { padding: 4px 6px; vertical-align: middle; }
+.we-ex-table input {
+  width: 100%; padding: 4px 6px; border-radius: 4px;
+  border: 1px solid var(--border-default); background: var(--bg-input);
+  color: var(--text-primary); font-size: 0.75rem;
+}
+.we-ex-table input:focus { outline: none; border-color: var(--accent); }
+.we-ex-table select {
+  padding: 4px 6px; border-radius: 4px;
+  border: 1px solid var(--border-default); background: var(--bg-input);
+  color: var(--text-primary); font-size: 0.75rem;
+}
+.we-ex-table .we-name-col { min-width: 160px; }
+.we-ex-table .we-small-col { width: 55px; }
+.we-ex-table .we-type-col { width: 80px; }
+.we-ex-table .we-act-col { width: 30px; text-align: center; }
+.we-remove-btn {
+  background: none; border: none; color: var(--rose); cursor: pointer;
+  font-size: 0.9rem; padding: 2px; opacity: 0.6;
+}
+.we-remove-btn:hover { opacity: 1; }
+
+/* Template Manager & Picker */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 6000;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal-box {
+  background: var(--bg-card); border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg); width: 95%; max-width: 680px;
+  max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+}
+.modal-box-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+.modal-box-body {
+  padding: 20px; overflow-y: auto; flex: 1;
+}
+.tpl-card {
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px;
+  transition: all var(--transition-fast);
+}
+.tpl-card:hover {
+  border-color: var(--accent); background: var(--bg-card-hover);
+}
+.tpl-header {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+}
+.tpl-title { font-weight: 700; font-size: 0.88rem; color: var(--text-primary); }
+.tpl-badge {
+  font-size: 0.62rem; font-weight: 700; font-family: var(--font-mono);
+  padding: 2px 6px; border-radius: 3px; text-transform: uppercase;
+}
+.tpl-badge-system { background: var(--emerald-dim); color: var(--emerald-light); border: 1px solid rgba(16,185,129,0.3); }
+.tpl-badge-custom { background: var(--accent-dim); color: var(--accent-light); border: 1px solid rgba(212,160,23,0.3); }
+.tpl-desc { font-size: 0.74rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
+.tpl-actions { display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); }
+
+/* Print Styles */
+@media print {
+  body { background: #fff !important; color: #000 !important; font-family: sans-serif !important; }
+  .header, .drawer-header, .tabs, .btn, .search-bar, .toast-container,
+  .analytics-row, .section-title, .invite-section, #clientSearch, #clientGrid,
+  .drawer-controls, #btnEditProgram, #btnSaveProgram, #btnCancelEdit,
+  #btnApplyTemplate, #btnSaveAsTemplate, #btnPrintProgram, #programEditor,
+  .we-remove-btn, .modal-overlay, .stat-card, #detailNotes, #newNoteText { display: none !important; }
+  .drawer-overlay { position: static !important; background: transparent !important; opacity: 1 !important; display: block !important; }
+  .drawer { position: static !important; transform: none !important; box-shadow: none !important; width: 100% !important; max-width: 100% !important; border: none !important; background: transparent !important; }
+  .drawer-body { padding: 0 !important; overflow: visible !important; }
+  .tab-content { display: none !important; }
+  #tabProgram { display: block !important; }
+  .print-banner { display: block !important; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px; }
+  .workout-day-header { color: #000 !important; border-bottom: 1.5px solid #000 !important; font-size: 1.05rem !important; margin-top: 24px !important; }
+  .exercise-item { background: #fafafa !important; border: 1px solid #ddd !important; color: #000 !important; page-break-inside: avoid; }
+  .exercise-item .ex-name { color: #000 !important; font-weight: 700 !important; font-size: 0.85rem !important; }
+  .exercise-item .ex-detail { color: #222 !important; font-weight: 600 !important; font-size: 0.8rem !important; }
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .client-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .analytics-row { grid-template-columns: repeat(2, 1fr); }
+  .client-grid { grid-template-columns: 1fr; }
+  .detail-stats { grid-template-columns: repeat(2, 1fr); }
+  .drawer { width: 100%; max-width: 100%; border-left: none; }
+  .drawer-header { padding: 12px 16px; }
+  .drawer-body { padding: 16px; }
+  .main { padding: 12px; }
+}
+@media (max-width: 480px) {
+  .analytics-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card { padding: 12px; }
+  .stat-card .stat-value { font-size: 1.3rem; }
+  .header { padding: 10px 14px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-brand">
+      <h1>Master Protocol</h1>
+      <p>Coach Access</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="authTabLogin" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="authTabRegister" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div id="authError" class="auth-error"></div>
+    <!-- Login Form -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="auth-field">
+        <label>Username</label>
+        <input type="text" id="loginUsername" placeholder="Enter username" autocomplete="username" autofocus>
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password">
+      </div>
+      <label class="auth-remember">
+        <input type="checkbox" id="loginRemember" checked> Remember me
+      </label>
+      <button type="submit" class="btn btn-accent btn-block" id="loginBtn">Sign In</button>
+    </form>
+    <!-- Register Form -->
+    <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+      <div class="auth-field">
+        <label>Username</label>
+        <input type="text" id="regUsername" placeholder="Choose username" autocomplete="username">
+      </div>
+      <div class="auth-field">
+        <label>Display Name</label>
+        <input type="text" id="regDisplayName" placeholder="Your display name">
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="regPassword" placeholder="Choose password" autocomplete="new-password">
+      </div>
+      <div class="auth-field">
+        <label>Registration Key</label>
+        <input type="text" id="regKey" placeholder="Enter coach registration key">
+      </div>
+      <label class="auth-remember">
+        <input type="checkbox" id="regRemember" checked> Remember me
+      </label>
+      <button type="submit" class="btn btn-accent btn-block" id="regBtn">Create Coach Account</button>
+    </form>
+  </div>
+</div>
+
+
+<div id="mainApp" style="display:none;">
+  <div class="header">
+    <div class="header-brand">
+      <div class="avatar" id="coachAvatar">CO</div>
+      <h1>Master Protocol</h1>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-sm" onclick="window.location.href='/'" style="background:var(--bg-surface); color:var(--accent-light); border-color:rgba(212,160,23,0.3);">My Dashboard</button>
+      <button class="btn btn-sm" onclick="openTemplateManager()" style="background:var(--bg-surface); color:var(--accent-light); border-color:rgba(212,160,23,0.3);">Templates</button>
+      <span class="coach-badge" id="coachName">Coach</span>
+      <button class="btn btn-sm" onclick="handleLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Analytics Row -->
+    <div class="analytics-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Clients</div>
+        <div class="stat-value" id="statTotalClients">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Compliance</div>
+        <div class="stat-value" id="statAvgCompliance">0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Needs Attention</div>
+        <div class="stat-value" id="statNeedsAttention">0</div>
+        <div class="stat-sub">inactive &gt;3 days</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">New This Week</div>
+        <div class="stat-value" id="statNewWeek">0</div>
+      </div>
+    </div>
+
+    <!-- Client Roster -->
+    <div class="section-title">
+      <span>Client Roster</span>
+    </div>
+    <input type="text" class="search-bar" id="clientSearch" placeholder="Search clients..." oninput="filterClients()">
+    <div class="client-grid" id="clientGrid"></div>
+
+    <!-- Invite Management -->
+    <div class="section-title" style="margin-top:24px;">
+      <span>Invite Codes</span>
+      <button class="btn btn-sm btn-accent" onclick="generateInvite()">+ Generate</button>
+    </div>
+    <div class="invite-section" id="inviteSection">
+      <div class="empty-state" id="inviteEmpty">No invite codes yet</div>
+      <div id="inviteList"></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="drawer-overlay" id="clientDetailModal" onclick="handleDrawerBackdropClick(event)">
+  <div class="drawer" onclick="event.stopPropagation()">
+    <div class="drawer-header">
+      <div class="drawer-client-info">
+        <div class="avatar" id="detailClientAvatar">??</div>
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h2 id="detailClientName" style="font-size:1.05rem; font-weight:700;">Client</h2>
+            <span class="status-badge" id="detailClientBadge">On Track</span>
+          </div>
+          <div id="detailClientSub" style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">-</div>
+        </div>
+      </div>
+      <div class="drawer-controls">
+        <div class="drawer-nav">
+          <button class="nav-btn" id="btnPrevClient" onclick="navigateClient(-1)" title="Previous Client (Left Arrow)">&#8592; Prev</button>
+          <span class="nav-count" id="drawerClientIndex">1 / 1</span>
+          <button class="nav-btn" id="btnNextClient" onclick="navigateClient(1)" title="Next Client (Right Arrow)">Next &#8594;</button>
+        </div>
+        <button class="drawer-close" onclick="closeDetailModal()" title="Close (Esc)">&times;</button>
+      </div>
+    </div>
+    <div class="tabs" style="padding: 0 24px; margin-bottom: 0; background: var(--bg-card);">
+      <button class="tab-btn active" onclick="switchDetailTab('overview')">Overview</button>
+      <button class="tab-btn" onclick="switchDetailTab('program')">Program</button>
+      <button class="tab-btn" onclick="switchDetailTab('history')">History</button>
+      <button class="tab-btn" onclick="switchDetailTab('notes')">Notes</button>
+    </div>
+    <div class="drawer-body">
+      <!-- Overview Tab -->
+      <div class="tab-content active" id="tabOverview">
+        <div class="detail-stats" id="detailStats"></div>
+        <div id="detailProgressChart"></div>
+        <div id="detailProgramSummary"></div>
+      </div>
+      <!-- Program Tab -->
+      <div class="tab-content" id="tabProgram">
+        <div id="printBanner" class="print-banner" style="display:none;">
+          <h2 id="printProgTitle" style="margin:0 0 4px 0; font-size:1.4rem;">Athlete Training Program</h2>
+          <div id="printProgMeta" style="font-size:0.85rem; color:#444; margin-bottom:12px;"></div>
+        </div>
+        <div id="detailProgramContent"></div>
+        <div id="programEditor" style="display:none;">
+          <div style="margin-bottom:12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="progTitle" placeholder="Program title" class="search-bar" style="flex:1; min-width:180px; margin-bottom:0;">
+            <input type="text" id="progSplit" placeholder="Split name (e.g. Upper/Lower 4x)" class="search-bar" style="flex:1; min-width:160px; margin-bottom:0;">
+          </div>
+          <textarea id="progRationale" placeholder="Rationale / notes about this program..." style="margin-bottom:12px;"></textarea>
+          <div id="workoutEditor"></div>
+          <button class="btn btn-sm" onclick="addWorkoutDay()" style="margin-top:8px;">+ Add Workout Day</button>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-sm btn-accent" id="btnEditProgram" onclick="toggleProgramEditor()">Edit Program</button>
+          <button class="btn btn-sm btn-accent" id="btnSaveProgram" onclick="saveProgram()" style="display:none;">Save &amp; Push</button>
+          <button class="btn btn-sm" id="btnCancelEdit" onclick="cancelProgramEdit()" style="display:none;">Cancel</button>
+          <button class="btn btn-sm" id="btnApplyTemplate" onclick="openApplyTemplateModal()">Apply Template</button>
+          <button class="btn btn-sm" id="btnSaveAsTemplate" onclick="saveCurrentAsTemplate()">Save as Template</button>
+          <button class="btn btn-sm" id="btnPrintProgram" onclick="printClientProgram()">Print / PDF</button>
+          <button class="btn btn-sm" onclick="triggerAiPrescribe()" style="margin-left:auto;">AI Generate</button>
+        </div>
+      </div>
+      <!-- History Tab -->
+      <div class="tab-content" id="tabHistory">
+        <div id="detailHistory"></div>
+      </div>
+      <!-- Notes Tab -->
+      <div class="tab-content" id="tabNotes">
+        <div id="detailNotes"></div>
+        <div style="margin-top:12px;">
+          <textarea id="newNoteText" placeholder="Add a note for this client..."></textarea>
+          <button class="btn btn-sm btn-accent" style="margin-top:8px;" onclick="addNote()">Add Note</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Template Library Manager Modal -->
+<div class="modal-overlay" id="templateModal">
+  <div class="modal-box">
+    <div class="modal-box-header">
+      <div style="font-weight:700; font-size:1rem; display:flex; align-items:center; gap:8px;">
+        <span style="color:var(--accent);">Program Templates</span>
+      </div>
+      <button class="drawer-close" onclick="closeTemplateManager()" title="Close">&times;</button>
+    </div>
+    <div class="modal-box-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span style="font-size:0.78rem; color:var(--text-secondary);">Pre-built and custom workout splits for fast client prescription.</span>
+        <button class="btn btn-sm btn-accent" onclick="createNewTemplateFromManager()">+ New Template</button>
+      </div>
+      <div id="templateManagerList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Apply Template Modal (Picker for active client) -->
+<div class="modal-overlay" id="applyTemplateModal">
+  <div class="modal-box">
+    <div class="modal-box-header">
+      <div style="font-weight:700; font-size:1rem;">
+        <span>Select Template to Apply</span>
+      </div>
+      <button class="drawer-close" onclick="closeApplyTemplateModal()" title="Close">&times;</button>
+    </div>
+    <div class="modal-box-body">
+      <div style="font-size:0.78rem; color:var(--text-secondary); margin-bottom:14px;">
+        Applying a template will load its workout days and exercises into this athlete's program.
+      </div>
+      <div id="applyTemplatePickerList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Exercise Autocomplete Bank -->
+<datalist id="exerciseBank">
+  <!-- Chest -->
+  <option value="Barbell Bench Press">
+  <option value="Incline Barbell Bench Press">
+  <option value="Flat Dumbbell Bench Press">
+  <option value="Incline Dumbbell Bench Press">
+  <option value="Dips (Chest Focus)">
+  <option value="Cable Crossover / Fly">
+  <option value="Pec Deck Fly">
+  <option value="Push-Up">
+  <!-- Back -->
+  <option value="Barbell Bent Over Row">
+  <option value="Conventional Deadlift">
+  <option value="Romanian Deadlift">
+  <option value="Lat Pulldown (Wide Grip)">
+  <option value="Lat Pulldown (Neutral Grip)">
+  <option value="Pull-Up / Chin-Up">
+  <option value="Cable Seated Row">
+  <option value="Chest Supported T-Bar Row">
+  <option value="Single Arm Dumbbell Row">
+  <option value="Face Pull">
+  <option value="Barbell Shrug">
+  <option value="Hyperextension">
+  <!-- Shoulders -->
+  <option value="Standing Overhead Barbell Press">
+  <option value="Seated Dumbbell Shoulder Press">
+  <option value="Dumbbell Lateral Raise">
+  <option value="Cable Lateral Raise">
+  <option value="Reverse Pec Deck">
+  <option value="Arnold Press">
+  <option value="Rear Delt Dumbbell Fly">
+  <!-- Legs (Quads) -->
+  <option value="Barbell Back Squat">
+  <option value="Barbell Front Squat">
+  <option value="Leg Press">
+  <option value="Hack Squat">
+  <option value="Bulgarian Split Squat">
+  <option value="Leg Extension">
+  <option value="Walking Dumbbell Lunge">
+  <option value="Goblet Squat">
+  <!-- Legs (Hamstrings & Glutes) -->
+  <option value="Barbell Hip Thrust">
+  <option value="Lying Leg Curl">
+  <option value="Seated Leg Curl">
+  <option value="Single Leg Romanian Deadlift">
+  <option value="Glute Ham Raise">
+  <option value="Cable Glute Kickback">
+  <!-- Arms (Biceps) -->
+  <option value="Barbell Biceps Curl">
+  <option value="Incline Dumbbell Biceps Curl">
+  <option value="Dumbbell Hammer Curl">
+  <option value="Preacher Curl">
+  <option value="Cable Biceps Curl">
+  <!-- Arms (Triceps) -->
+  <option value="Triceps Rope Pushdown">
+  <option value="Overhead Cable Triceps Extension">
+  <option value="Barbell Skull Crusher">
+  <option value="Close Grip Bench Press">
+  <option value="Dumbbell Overhead Triceps Extension">
+  <!-- Calves & Core -->
+  <option value="Standing Calf Raise">
+  <option value="Seated Calf Raise">
+  <option value="Hanging Leg Raise">
+  <option value="Cable Ab Crunch">
+  <option value="Ab Wheel Rollout">
+  <option value="Plank">
+</datalist>
+
+<div class="toast-container" id="toastContainer"></div>
+<script>
+
+/* ============================================================
+   Master Protocol Dashboard - Coach Panel JS
+   ============================================================ */
+
+var COACH_USER = null;
+var ALL_CLIENTS = [];
+var CURRENT_CLIENT = null;
+var CURRENT_CLIENT_STATE = null;
+
+/* ---------- Toast ---------- */
+function showToast(msg, duration) {
+  var container = document.getElementById('toastContainer');
+  var el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(function() { el.remove(); }, duration || 3000);
+}
+
+/* ---------- Auth ---------- */
+function switchAuthTab(tab) {
+  var loginForm = document.getElementById('loginForm');
+  var regForm = document.getElementById('registerForm');
+  var tabLogin = document.getElementById('authTabLogin');
+  var tabReg = document.getElementById('authTabRegister');
+  var err = document.getElementById('authError');
+  err.style.display = 'none';
+  if (tab === 'login') {
+    loginForm.style.display = 'block';
+    regForm.style.display = 'none';
+    tabLogin.classList.add('active');
+    tabReg.classList.remove('active');
+  } else {
+    loginForm.style.display = 'none';
+    regForm.style.display = 'block';
+    tabLogin.classList.remove('active');
+    tabReg.classList.add('active');
+  }
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  var username = document.getElementById('loginUsername').value.trim();
+  var password = document.getElementById('loginPassword').value;
+  var remember = document.getElementById('loginRemember').checked;
+  var errEl = document.getElementById('authError');
+  var btn = document.getElementById('loginBtn');
+  if (!username || !password) {
+    errEl.textContent = 'Username and password required';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+  fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ username: username, password: password, remember: remember })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok && data.user) {
+      if (data.user.role !== 'coach') {
+        errEl.textContent = 'This account is not a coach. Use the athlete dashboard instead.';
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+        return;
+      }
+      COACH_USER = data.user;
+      showApp();
+    } else {
+      errEl.textContent = data.error || 'Login failed';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+    }
+  }).catch(function() {
+    errEl.textContent = 'Connection error';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  });
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  var username = document.getElementById('regUsername').value.trim();
+  var displayName = document.getElementById('regDisplayName').value.trim();
+  var password = document.getElementById('regPassword').value;
+  var regKey = document.getElementById('regKey').value.trim();
+  var remember = document.getElementById('regRemember').checked;
+  var errEl = document.getElementById('authError');
+  var btn = document.getElementById('regBtn');
+  if (!username || !password || !regKey) {
+    errEl.textContent = 'All fields are required';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Creating account...';
+  fetch('/api/coach/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ username: username, password: password, display_name: displayName, registration_key: regKey, remember: remember })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok && data.user) {
+      COACH_USER = data.user;
+      showApp();
+      showToast('Coach account created!');
+    } else {
+      errEl.textContent = data.error || 'Registration failed';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Create Coach Account';
+    }
+  }).catch(function() {
+    errEl.textContent = 'Connection error';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Create Coach Account';
+  });
+}
+
+function handleLogout() {
+  fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).then(function() {
+    COACH_USER = null;
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('authOverlay').style.display = 'flex';
+  });
+}
+
+function showApp() {
+  document.getElementById('authOverlay').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  var initials = (COACH_USER.display_name || COACH_USER.username || 'CO').slice(0, 2).toUpperCase();
+  document.getElementById('coachAvatar').textContent = initials;
+  document.getElementById('coachName').textContent = COACH_USER.display_name || COACH_USER.username;
+  loadClients();
+  loadInvites();
+}
+
+/* ---------- Clients ---------- */
+function loadClients() {
+  fetch('/api/coach/clients', { credentials: 'same-origin' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        ALL_CLIENTS = data.clients || [];
+        renderClients(ALL_CLIENTS);
+        updateAnalytics();
+      }
+    });
+}
+
+function avatarColor(name) {
+  var palette = [
+    { bg: 'rgba(212,160,23,0.14)', fg: '#f0c940', bd: 'rgba(212,160,23,0.4)' },
+    { bg: 'rgba(16,185,129,0.14)', fg: '#34d399', bd: 'rgba(16,185,129,0.4)' },
+    { bg: 'rgba(56,189,248,0.14)', fg: '#7dd3fc', bd: 'rgba(56,189,248,0.4)' },
+    { bg: 'rgba(244,114,182,0.14)', fg: '#f9a8d4', bd: 'rgba(244,114,182,0.4)' },
+    { bg: 'rgba(167,139,250,0.14)', fg: '#c4b5fd', bd: 'rgba(167,139,250,0.4)' },
+    { bg: 'rgba(251,146,60,0.14)', fg: '#fdba74', bd: 'rgba(251,146,60,0.4)' },
+    { bg: 'rgba(45,212,191,0.14)', fg: '#5eead4', bd: 'rgba(45,212,191,0.4)' }
+  ];
+  var h = 0;
+  var str = String(name || '?');
+  for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) & 0xffffffff; }
+  return palette[Math.abs(h) % palette.length];
+}
+
+function renderClients(clients) {
+  var grid = document.getElementById('clientGrid');
+  if (clients.length === 0) {
+    grid.innerHTML = '<div class="empty-state">No clients yet. Generate an invite code to get started.</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < clients.length; i++) {
+    var c = clients[i];
+    var initials = (c.display_name || c.username || '??').slice(0, 2).toUpperCase();
+    var col = avatarColor(c.username);
+    var compColor = c.compliance >= 70 ? 'var(--emerald)' : c.compliance >= 40 ? 'var(--amber)' : 'var(--rose)';
+    var statusLabel = c.status === 'on_track' ? 'On Track' : c.status === 'needs_attention' ? 'Needs Attention' : 'Inactive';
+    html += '<div class="client-card" onclick="openClientDetail(\'' + c.username + '\')">';
+    html += '  <div class="cc-header">';
+    html += '    <div class="avatar" style="background:' + col.bg + '; color:' + col.fg + '; border-color:' + col.bd + ';">' + initials + '</div>';
+    html += '    <div>';
+    html += '      <div class="cc-name">' + escHtml(c.display_name || c.username) + '</div>';
+    html += '      <span class="status-badge status-' + c.status + '">' + statusLabel + '</span>';
+    html += '    </div>';
+    html += '  </div>';
+    html += '  <div class="cc-program">' + escHtml(c.program_title || '-') + '</div>';
+
+    // 7-day activity strip
+    var act = c.activity_7d || [];
+    if (act.length) {
+      html += '  <div class="activity-strip">';
+      for (var a = 0; a < act.length; a++) {
+        var cls = 'activity-pill' + (act[a].active ? ' active' : '') + (act[a].is_today ? ' today' : '');
+        html += '<div class="' + cls + '" title="' + act[a].date + '">' + escHtml(act[a].day) + '</div>';
+      }
+      html += '  </div>';
+    }
+
+    // Weight / BF / Muscle mini stats
+    html += '  <div class="cc-stats-row">';
+    html += '    <div class="cc-stat-item"><span class="cc-stat-val">' + escHtml(c.weight != null && c.weight !== '-' ? c.weight : '-') + '</span><span class="cc-stat-lbl">kg</span></div>';
+    html += '    <div class="cc-stat-item"><span class="cc-stat-val">' + escHtml(c.bf != null && c.bf !== '-' ? c.bf : '-') + '</span><span class="cc-stat-lbl">bf%</span></div>';
+    html += '    <div class="cc-stat-item"><span class="cc-stat-val">' + escHtml(c.muscle_kg != null && c.muscle_kg !== '-' ? c.muscle_kg : '-') + '</span><span class="cc-stat-lbl">muscle</span></div>';
+    html += '  </div>';
+
+    html += '  <div class="cc-meta">';
+    html += '    <span>Week ' + (c.current_week || 1) + '</span>';
+    html += '    <span>' + (c.compliance || 0) + '% done</span>';
+    html += '  </div>';
+    html += '  <div class="compliance-bar"><div class="compliance-fill" style="width:' + (c.compliance || 0) + '%; background:' + compColor + ';"></div></div>';
+    html += '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function filterClients() {
+  var q = document.getElementById('clientSearch').value.toLowerCase();
+  if (!q) { renderClients(ALL_CLIENTS); return; }
+  var filtered = ALL_CLIENTS.filter(function(c) {
+    return (c.display_name || '').toLowerCase().indexOf(q) >= 0 || c.username.toLowerCase().indexOf(q) >= 0;
+  });
+  renderClients(filtered);
+}
+
+function updateAnalytics() {
+  var total = ALL_CLIENTS.length;
+  var totalComp = 0;
+  var needsAtt = 0;
+  var newWeek = 0;
+  var now = new Date();
+  var weekAgo = new Date(now.getTime() - 7 * 86400000);
+  for (var i = 0; i < ALL_CLIENTS.length; i++) {
+    var c = ALL_CLIENTS[i];
+    totalComp += c.compliance || 0;
+    if (c.status === 'needs_attention' || c.status === 'inactive') needsAtt++;
+    if (c.created_str && c.created_str !== '-') {
+      try {
+        var created = new Date(c.created_str);
+        if (created >= weekAgo) newWeek++;
+      } catch(e) {}
+    }
+  }
+  document.getElementById('statTotalClients').textContent = total;
+  document.getElementById('statAvgCompliance').textContent = total > 0 ? Math.round(totalComp / total) + '%' : '0%';
+  document.getElementById('statNeedsAttention').textContent = needsAtt;
+  document.getElementById('statNewWeek').textContent = newWeek;
+}
+
+/* ---------- Client Detail ---------- */
+function openClientDetail(username) {
+  CURRENT_CLIENT = username;
+  fetch('/api/coach/client/' + encodeURIComponent(username), { credentials: 'same-origin' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        CURRENT_CLIENT_STATE = data.state || {};
+        renderClientDetail();
+        document.getElementById('clientDetailModal').classList.add('active');
+      } else {
+        showToast(data.error || 'Failed to load client');
+      }
+    });
+}
+
+function closeDetailModal() {
+  document.getElementById('clientDetailModal').classList.remove('active');
+  CURRENT_CLIENT = null;
+  CURRENT_CLIENT_STATE = null;
+}
+
+function handleDrawerBackdropClick(e) {
+  if (e.target === document.getElementById('clientDetailModal')) closeDetailModal();
+}
+
+function navigateClient(dir) {
+  var list = ALL_CLIENTS;
+  if (!list.length) return;
+  var idx = -1;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].username === CURRENT_CLIENT) { idx = i; break; }
+  }
+  if (idx < 0) return;
+  var next = idx + dir;
+  if (next < 0 || next >= list.length) return;
+  openClientDetail(list[next].username);
+}
+
+function updateDrawerNav() {
+  var list = ALL_CLIENTS;
+  var idx = -1;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].username === CURRENT_CLIENT) { idx = i; break; }
+  }
+  var idxEl = document.getElementById('drawerClientIndex');
+  if (idxEl) idxEl.textContent = (idx + 1) + ' / ' + list.length;
+  var prev = document.getElementById('btnPrevClient');
+  var next = document.getElementById('btnNextClient');
+  if (prev) prev.disabled = (idx <= 0);
+  if (next) next.disabled = (idx < 0 || idx >= list.length - 1);
+}
+
+document.addEventListener('keydown', function(e) {
+  var modal = document.getElementById('clientDetailModal');
+  if (!modal || !modal.classList.contains('active')) return;
+  if (e.key === 'Escape') { closeDetailModal(); }
+  else if (e.key === 'ArrowLeft' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { navigateClient(-1); }
+  else if (e.key === 'ArrowRight' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { navigateClient(1); }
+});
+
+function switchDetailTab(tab) {
+  var tabs = document.querySelectorAll('#clientDetailModal .tab-btn');
+  var contents = document.querySelectorAll('#clientDetailModal .tab-content');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  for (var i = 0; i < contents.length; i++) contents[i].classList.remove('active');
+  var tabMap = { overview: 0, program: 1, history: 2, notes: 3 };
+  var idx = tabMap[tab] || 0;
+  tabs[idx].classList.add('active');
+  contents[idx].classList.add('active');
+}
+
+/* ---------- Progress Chart (inline SVG) ---------- */
+function renderProgressChart(history, stats) {
+  // Build series from history entries (oldest -> newest)
+  var series = [];
+  for (var i = 0; i < history.length; i++) {
+    var h = history[i];
+    if (h && h.weight != null && h.weight !== '') {
+      series.push({ label: h.weekStart || ('W' + (i + 1)), weight: parseFloat(h.weight), bf: parseFloat(h.bf) });
+    }
+  }
+  if (series.length === 0 && stats.weight) {
+    series.push({ label: 'now', weight: parseFloat(stats.weight), bf: parseFloat(stats.bf) });
+  }
+  if (series.length < 2) {
+    return '<div class="chart-card"><div class="chart-header"><span class="chart-title">Weight Trend</span>' +
+      '<span class="chart-trend chart-trend-stable">' + (series.length ? series[0].weight + ' kg' : 'No data') + '</span></div>' +
+      '<div style="font-size:0.75rem; color:var(--text-muted); text-align:center; padding:14px 0;">' +
+      (series.length ? 'Need at least 2 weekly entries to plot a trend.' : 'No measurement history yet.') + '</div></div>';
+  }
+
+  var weights = series.map(function(p) { return p.weight; });
+  var minW = Math.min.apply(null, weights);
+  var maxW = Math.max.apply(null, weights);
+  var range = (maxW - minW) || 1;
+  var W = 720, H = 160, padX = 24, padY = 22;
+  var plotW = W - padX * 2, plotH = H - padY * 2;
+
+  var pts = [];
+  for (var k = 0; k < series.length; k++) {
+    var x = padX + (series.length === 1 ? plotW / 2 : (k / (series.length - 1)) * plotW);
+    var y = padY + plotH - ((series[k].weight - minW) / range) * plotH;
+    pts.push({ x: x, y: y, v: series[k].weight, lbl: series[k].label });
+  }
+
+  var linePath = '';
+  for (var p = 0; p < pts.length; p++) {
+    linePath += (p === 0 ? 'M' : 'L') + pts[p].x.toFixed(1) + ' ' + pts[p].y.toFixed(1) + ' ';
+  }
+  var areaPath = linePath + 'L' + pts[pts.length - 1].x.toFixed(1) + ' ' + (padY + plotH) + ' L' + pts[0].x.toFixed(1) + ' ' + (padY + plotH) + ' Z';
+
+  var dots = '';
+  for (var d = 0; d < pts.length; d++) {
+    dots += '<circle cx="' + pts[d].x.toFixed(1) + '" cy="' + pts[d].y.toFixed(1) + '" r="3.5" fill="#0d0e12" stroke="#d4a017" stroke-width="2"></circle>';
+    dots += '<text x="' + pts[d].x.toFixed(1) + '" y="' + (pts[d].y - 9).toFixed(1) + '" fill="#a1a1aa" font-size="10" font-family="monospace" text-anchor="middle">' + pts[d].v + '</text>';
+  }
+
+  // Trend: compare first vs last
+  var delta = series[series.length - 1].weight - series[0].weight;
+  var trendCls = Math.abs(delta) < 0.3 ? 'chart-trend-stable' : (delta < 0 ? 'chart-trend-down' : 'chart-trend-up');
+  var trendTxt = (delta > 0 ? '+' : '') + delta.toFixed(1) + ' kg';
+
+  var svg = '<svg class="chart-svg-box" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="height:160px;">';
+  svg += '<defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#d4a017" stop-opacity="0.22"/>' +
+    '<stop offset="100%" stop-color="#d4a017" stop-opacity="0"/></linearGradient></defs>';
+  // baseline grid
+  svg += '<line x1="' + padX + '" y1="' + (padY + plotH) + '" x2="' + (padX + plotW) + '" y2="' + (padY + plotH) + '" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>';
+  svg += '<path d="' + areaPath + '" fill="url(#areaGrad)"/>';
+  svg += '<path d="' + linePath + '" fill="none" stroke="#d4a017" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  svg += dots;
+  svg += '</svg>';
+
+  return '<div class="chart-card"><div class="chart-header"><span class="chart-title">Weight Trend</span>' +
+    '<span class="chart-trend ' + trendCls + '">' + trendTxt + '</span></div>' + svg + '</div>';
+}
+
+function renderClientDetail() {
+  var s = CURRENT_CLIENT_STATE;
+  var clientInfo = ALL_CLIENTS.filter(function(c) { return c.username === CURRENT_CLIENT; })[0] || {};
+  var displayName = clientInfo.display_name || CURRENT_CLIENT;
+
+  // Header
+  document.getElementById('detailClientName').textContent = displayName;
+  var initials = (displayName || '??').slice(0, 2).toUpperCase();
+  var col = avatarColor(CURRENT_CLIENT);
+  var av = document.getElementById('detailClientAvatar');
+  av.textContent = initials;
+  av.style.background = col.bg; av.style.color = col.fg; av.style.borderColor = col.bd;
+  var badge = document.getElementById('detailClientBadge');
+  var statusLabel = clientInfo.status === 'on_track' ? 'On Track' : clientInfo.status === 'needs_attention' ? 'Needs Attention' : (clientInfo.status === 'inactive' ? 'Inactive' : 'New');
+  badge.textContent = statusLabel;
+  badge.className = 'status-badge status-' + (clientInfo.status || 'on_track');
+  var prog = s.program || {};
+  document.getElementById('detailClientSub').textContent =
+    (prog.title || prog.name || 'No program') + ' \u00b7 Week ' + (s.current_week || 1) +
+    (clientInfo.last_active ? ' \u00b7 Last active ' + clientInfo.last_active : '');
+  updateDrawerNav();
+
+  /* Overview — stats */
+  var stats = s.stats || {};
+  var statsHtml = '';
+  statsHtml += '<div class="detail-stat"><div class="ds-val">' + (stats.weight || '-') + '</div><div class="ds-lbl">Weight (kg)</div></div>';
+  statsHtml += '<div class="detail-stat"><div class="ds-val">' + (stats.bf || '-') + '%</div><div class="ds-lbl">Body Fat</div></div>';
+  statsHtml += '<div class="detail-stat"><div class="ds-val">' + (stats.muscleKg || stats.muscle || '-') + '</div><div class="ds-lbl">Muscle (kg)</div></div>';
+  document.getElementById('detailStats').innerHTML = statsHtml;
+
+  /* Overview — progress chart */
+  var history = s.history || [];
+  document.getElementById('detailProgressChart').innerHTML = renderProgressChart(history, stats);
+
+  var summHtml = '<p style="font-size:0.82rem; color:var(--text-secondary);">Program: <strong>' + escHtml(prog.title || prog.name || 'None') + '</strong></p>';
+  summHtml += '<p style="font-size:0.78rem; color:var(--text-muted);">Split: ' + escHtml(prog.splitName || '-') + ' | Week: ' + (s.current_week || 1) + '</p>';
+  if (prog.rationale) {
+    summHtml += '<p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px; padding:8px; background:var(--bg-surface); border-radius:var(--radius-sm);">' + escHtml(prog.rationale).substring(0, 300) + '</p>';
+  }
+  document.getElementById('detailProgramSummary').innerHTML = summHtml;
+
+  /* Program */
+  var workouts = prog.workouts || [];
+  var progHtml = '';
+  if (workouts.length === 0) {
+    progHtml = '<div class="empty-state">No program assigned</div>';
+  } else {
+    for (var w = 0; w < workouts.length; w++) {
+      var wk = workouts[w];
+      progHtml += '<div class="workout-day-header">' + escHtml(wk.name || wk.id || 'Workout') + ' (' + escHtml(wk.day || '') + ')</div>';
+      var exercises = wk.exercises || [];
+      for (var e = 0; e < exercises.length; e++) {
+        var ex = exercises[e];
+        progHtml += '<div class="exercise-item">';
+        progHtml += '  <span class="ex-name">' + escHtml(ex.name || 'Exercise') + '</span>';
+        progHtml += '  <span class="ex-detail">' + (ex.sets || 3) + 'x' + escHtml(ex.reps || '10') + ' RIR ' + escHtml(ex.rir || '2') + '</span>';
+        progHtml += '</div>';
+      }
+    }
+  }
+  document.getElementById('detailProgramContent').innerHTML = progHtml;
+
+  /* History — weekly summary table + daily session logs */
+  var histHtml = '';
+  if (history.length === 0) {
+    histHtml = '<div class="empty-state">No completed weeks yet</div>';
+  } else {
+    histHtml += '<div class="chart-title" style="margin-bottom:8px;">Weekly Summary</div>';
+    histHtml += '<table class="hist-table"><thead><tr>';
+    histHtml += '<th>Week</th><th>Completed</th><th>Weight</th><th>BF%</th><th>Muscle</th><th>WHR</th>';
+    histHtml += '</tr></thead><tbody>';
+    for (var hh = history.length - 1; hh >= 0; hh--) {
+      var entry = history[hh];
+      histHtml += '<tr>';
+      histHtml += '<td>' + escHtml(entry.weekStart || entry.week || ('W' + (hh + 1))) + '</td>';
+      histHtml += '<td>' + (entry.completed != null ? entry.completed : '-') + '</td>';
+      histHtml += '<td>' + (entry.weight != null ? entry.weight : '-') + '</td>';
+      histHtml += '<td>' + (entry.bf != null ? entry.bf : '-') + '</td>';
+      histHtml += '<td>' + (entry.muscleKg != null ? entry.muscleKg : '-') + '</td>';
+      histHtml += '<td>' + (entry.whr != null ? entry.whr : '-') + '</td>';
+      histHtml += '</tr>';
+    }
+    histHtml += '</tbody></table>';
+  }
+
+  // Daily session logs (from daily map)
+  var daily = s.daily || {};
+  var dayKeys = Object.keys(daily).sort().reverse().slice(0, 14);
+  if (dayKeys.length) {
+    histHtml += '<div class="chart-title" style="margin:16px 0 8px;">Daily Activity Log</div>';
+    for (var dk = 0; dk < dayKeys.length; dk++) {
+      var dayDate = dayKeys[dk];
+      var dayData = daily[dayDate] || {};
+      var dChecks = dayData.checks || {};
+      var dLoads = dayData.loads || {};
+      var doneCount = 0, totalCount = 0;
+      var chips = '';
+      for (var ck in dChecks) {
+        if (!dChecks.hasOwnProperty(ck)) continue;
+        totalCount++;
+        if (dChecks[ck]) {
+          doneCount++;
+          var loadVal = dLoads[ck];
+          chips += '<span class="session-chip">' + escHtml(ck) + (loadVal ? ' <strong>' + escHtml(loadVal) + 'kg</strong>' : '') + '</span>';
+        }
+      }
+      var cardio = dayData.cardio || {};
+      var cardioTxt = '';
+      if (cardio.treadmill && cardio.treadmill.done) cardioTxt = 'Treadmill';
+      else if (cardio.bike && cardio.bike.done) cardioTxt = 'Bike';
+      if (totalCount === 0 && !cardioTxt) continue;
+      histHtml += '<div class="session-card">';
+      histHtml += '  <div class="session-date"><span>' + escHtml(dayDate) + '</span><span style="color:var(--text-muted); font-weight:400;">' + doneCount + '/' + totalCount + ' exercises' + (cardioTxt ? ' + ' + cardioTxt : '') + '</span></div>';
+      if (chips) histHtml += '  <div class="session-chips">' + chips + '</div>';
+      else histHtml += '  <div style="font-size:0.72rem; color:var(--text-dim);">No sets logged</div>';
+      histHtml += '</div>';
+    }
+  }
+  document.getElementById('detailHistory').innerHTML = histHtml;
+
+  /* Notes */
+  var notes = s.coachNotes || [];
+  var notesHtml = '';
+  if (notes.length === 0) {
+    notesHtml = '<div class="empty-state">No coach notes yet</div>';
+  } else {
+    for (var n = notes.length - 1; n >= 0; n--) {
+      var note = notes[n];
+      var noteDate = '-';
+      try { noteDate = new Date(note.at * 1000).toLocaleString(); } catch(e) {}
+      notesHtml += '<div class="note-item">';
+      notesHtml += '  <div class="note-text">' + escHtml(note.text) + '</div>';
+      notesHtml += '  <div class="note-meta">by ' + escHtml(note.by || 'coach') + ' &mdash; ' + noteDate + '</div>';
+      notesHtml += '</div>';
+    }
+  }
+  document.getElementById('detailNotes').innerHTML = notesHtml;
+  document.getElementById('newNoteText').value = '';
+}
+
+function addNote() {
+  if (!CURRENT_CLIENT) return;
+  var text = document.getElementById('newNoteText').value.trim();
+  if (!text) { showToast('Note text is required'); return; }
+  fetch('/api/coach/client/' + encodeURIComponent(CURRENT_CLIENT) + '/note', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ text: text })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok) {
+      showToast('Note added');
+      openClientDetail(CURRENT_CLIENT);
+    } else {
+      showToast(data.error || 'Failed to add note');
+    }
+  });
+}
+
+function triggerAiPrescribe() {
+  if (!CURRENT_CLIENT) return;
+  var s = CURRENT_CLIENT_STATE || {};
+  var prog = s.program || {};
+  var intake = prog.intake || {};
+  if (!intake.gender) {
+    showToast('Client has no intake data. Onboarding required first.');
+    return;
+  }
+  if (!confirm('Generate AI program for this client? This will replace their current program.')) return;
+  showToast('Generating AI program... This may take a moment.');
+  fetch('/api/coach/client/' + encodeURIComponent(CURRENT_CLIENT) + '/ai-prescribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ intake: intake })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok && data.prescription) {
+      /* Push the prescription to the client */
+      fetch('/api/coach/client/' + encodeURIComponent(CURRENT_CLIENT) + '/program', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ program: data.prescription })
+      }).then(function(r2) { return r2.json(); }).then(function(d2) {
+        if (d2.ok) {
+          showToast('AI program generated and pushed to client!');
+          openClientDetail(CURRENT_CLIENT);
+          loadClients();
+        } else {
+          showToast(d2.error || 'Failed to push program');
+        }
+      });
+    } else {
+      showToast(data.error || 'AI generation failed');
+    }
+  }).catch(function() {
+    showToast('Connection error during AI generation');
+  });
+}
+
+/* ---------- Program Editor ---------- */
+var EDIT_PROGRAM = null; // working copy during edit
+
+function toggleProgramEditor() {
+  var editor = document.getElementById('programEditor');
+  var content = document.getElementById('detailProgramContent');
+  var btnEdit = document.getElementById('btnEditProgram');
+  var btnSave = document.getElementById('btnSaveProgram');
+  var btnCancel = document.getElementById('btnCancelEdit');
+  var btnSaveTpl = document.getElementById('btnSaveAsTemplate');
+  var btnPrint = document.getElementById('btnPrintProgram');
+
+  // Load current program into editor
+  var s = CURRENT_CLIENT_STATE || {};
+  var prog = s.program || {};
+  EDIT_PROGRAM = JSON.parse(JSON.stringify(prog)); // deep clone
+  if (!EDIT_PROGRAM.workouts) EDIT_PROGRAM.workouts = [];
+
+  document.getElementById('progTitle').value = EDIT_PROGRAM.title || EDIT_PROGRAM.name || '';
+  document.getElementById('progSplit').value = EDIT_PROGRAM.splitName || '';
+  document.getElementById('progRationale').value = EDIT_PROGRAM.rationale || '';
+
+  content.style.display = 'none';
+  editor.style.display = 'block';
+  btnEdit.style.display = 'none';
+  btnSave.style.display = 'inline-flex';
+  btnCancel.style.display = 'inline-flex';
+  if (btnSaveTpl) btnSaveTpl.style.display = 'none';
+  if (btnPrint) btnPrint.style.display = 'none';
+
+  renderWorkoutEditor();
+}
+
+function cancelProgramEdit() {
+  var editor = document.getElementById('programEditor');
+  var content = document.getElementById('detailProgramContent');
+  var btnEdit = document.getElementById('btnEditProgram');
+  var btnSave = document.getElementById('btnSaveProgram');
+  var btnCancel = document.getElementById('btnCancelEdit');
+  var btnSaveTpl = document.getElementById('btnSaveAsTemplate');
+  var btnPrint = document.getElementById('btnPrintProgram');
+
+  EDIT_PROGRAM = null;
+  editor.style.display = 'none';
+  content.style.display = 'block';
+  btnEdit.style.display = 'inline-flex';
+  btnSave.style.display = 'none';
+  btnCancel.style.display = 'none';
+  if (btnSaveTpl) btnSaveTpl.style.display = 'inline-flex';
+  if (btnPrint) btnPrint.style.display = 'inline-flex';
+}
+
+function renderWorkoutEditor() {
+  var container = document.getElementById('workoutEditor');
+  if (!EDIT_PROGRAM || !EDIT_PROGRAM.workouts) { container.innerHTML = ''; return; }
+  var html = '';
+  for (var w = 0; w < EDIT_PROGRAM.workouts.length; w++) {
+    var wk = EDIT_PROGRAM.workouts[w];
+    html += '<div class="we-day" data-widx="' + w + '">';
+    html += '<div class="we-day-header">';
+    html += '<input class="we-day-name" value="' + escAttr(wk.name || '') + '" placeholder="Workout name" onchange="updateWorkoutField(' + w + ',\'name\',this.value)">';
+    html += '<input class="we-day-day" value="' + escAttr(wk.day || '') + '" placeholder="Day" onchange="updateWorkoutField(' + w + ',\'day\',this.value)">';
+    html += '<input class="we-day-subtitle" value="' + escAttr(wk.subtitle || '') + '" placeholder="Subtitle" onchange="updateWorkoutField(' + w + ',\'subtitle\',this.value)">';
+    html += '<button class="we-remove-btn" onclick="removeWorkoutDay(' + w + ')" title="Remove workout day">&times;</button>';
+    html += '</div>';
+
+    // Exercise table
+    html += '<table class="we-ex-table"><thead><tr>';
+    html += '<th class="we-name-col">Exercise</th>';
+    html += '<th class="we-small-col">Sets</th>';
+    html += '<th class="we-small-col">Reps</th>';
+    html += '<th class="we-small-col">RIR</th>';
+    html += '<th>Load</th>';
+    html += '<th class="we-type-col">Type</th>';
+    html += '<th class="we-act-col"></th>';
+    html += '</tr></thead><tbody>';
+
+    var exs = wk.exercises || [];
+    for (var e = 0; e < exs.length; e++) {
+      var ex = exs[e];
+      html += '<tr>';
+      html += '<td class="we-name-col"><input list="exerciseBank" value="' + escAttr(ex.name || '') + '" placeholder="Exercise name" onchange="updateExField(' + w + ',' + e + ',\'name\',this.value)"></td>';
+      html += '<td class="we-small-col"><input type="number" value="' + (ex.sets || 3) + '" min="1" max="10" onchange="updateExField(' + w + ',' + e + ',\'sets\',parseInt(this.value)||3)"></td>';
+      html += '<td class="we-small-col"><input value="' + escAttr(ex.reps || '10') + '" placeholder="8-10" onchange="updateExField(' + w + ',' + e + ',\'reps\',this.value)"></td>';
+      html += '<td class="we-small-col"><input value="' + escAttr(ex.rir || '2') + '" placeholder="1-2" onchange="updateExField(' + w + ',' + e + ',\'rir\',this.value)"></td>';
+      html += '<td><input value="' + escAttr(ex.load || '') + '" placeholder="e.g. 50 kg" onchange="updateExField(' + w + ',' + e + ',\'load\',this.value)"></td>';
+      html += '<td class="we-type-col"><select onchange="updateExField(' + w + ',' + e + ',\'type\',this.value)">';
+      html += '<option value="compound"' + (ex.type === 'compound' ? ' selected' : '') + '>Compound</option>';
+      html += '<option value="isolation"' + (ex.type !== 'compound' ? ' selected' : '') + '>Isolation</option>';
+      html += '</select></td>';
+      html += '<td class="we-act-col"><button class="we-remove-btn" onclick="removeExercise(' + w + ',' + e + ')" title="Remove">&times;</button></td>';
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+    html += '<button class="btn btn-sm" onclick="addExercise(' + w + ')" style="margin-top:6px; font-size:0.7rem;">+ Exercise</button>';
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function escAttr(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function updateWorkoutField(wIdx, field, value) {
+  if (!EDIT_PROGRAM || !EDIT_PROGRAM.workouts[wIdx]) return;
+  EDIT_PROGRAM.workouts[wIdx][field] = value;
+}
+
+function updateExField(wIdx, eIdx, field, value) {
+  if (!EDIT_PROGRAM || !EDIT_PROGRAM.workouts[wIdx]) return;
+  var exs = EDIT_PROGRAM.workouts[wIdx].exercises || [];
+  if (!exs[eIdx]) return;
+  exs[eIdx][field] = value;
+}
+
+function addWorkoutDay() {
+  if (!EDIT_PROGRAM) return;
+  var idx = EDIT_PROGRAM.workouts.length;
+  var dayNames = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  EDIT_PROGRAM.workouts.push({
+    id: 'workout_' + (idx + 1),
+    name: 'Workout ' + String.fromCharCode(65 + idx),
+    day: dayNames[idx % 7] || '',
+    subtitle: '',
+    exercises: [
+      { name: '', sets: 3, reps: '8-10', rir: '2', load: '', type: 'compound' }
+    ],
+    rest: 'Rest: 2 min compounds | 60-90s isolations'
+  });
+  renderWorkoutEditor();
+}
+
+function removeWorkoutDay(wIdx) {
+  if (!EDIT_PROGRAM || !EDIT_PROGRAM.workouts[wIdx]) return;
+  if (!confirm('Remove workout day "' + (EDIT_PROGRAM.workouts[wIdx].name || 'Workout') + '"?')) return;
+  EDIT_PROGRAM.workouts.splice(wIdx, 1);
+  renderWorkoutEditor();
+}
+
+function addExercise(wIdx) {
+  if (!EDIT_PROGRAM || !EDIT_PROGRAM.workouts[wIdx]) return;
+  if (!EDIT_PROGRAM.workouts[wIdx].exercises) EDIT_PROGRAM.workouts[wIdx].exercises = [];
+  EDIT_PROGRAM.workouts[wIdx].exercises.push({
+    name: '', sets: 3, reps: '10-12', rir: '1-2', load: '', type: 'isolation'
+  });
+  renderWorkoutEditor();
+}
+
+function removeExercise(wIdx, eIdx) {
+  if (!EDIT_PROGRAM || !EDIT_PROGRAM.workouts[wIdx]) return;
+  EDIT_PROGRAM.workouts[wIdx].exercises.splice(eIdx, 1);
+  renderWorkoutEditor();
+}
+
+function saveProgram() {
+  if (!CURRENT_CLIENT || !EDIT_PROGRAM) return;
+
+  // Read final values from inputs
+  EDIT_PROGRAM.title = document.getElementById('progTitle').value.trim() || 'Custom Program';
+  EDIT_PROGRAM.splitName = document.getElementById('progSplit').value.trim();
+  EDIT_PROGRAM.rationale = document.getElementById('progRationale').value.trim();
+
+  // Ensure IDs
+  for (var w = 0; w < EDIT_PROGRAM.workouts.length; w++) {
+    var wk = EDIT_PROGRAM.workouts[w];
+    if (!wk.id) wk.id = 'workout_' + (w + 1);
+    // Clean empty exercises
+    wk.exercises = (wk.exercises || []).filter(function(ex) { return ex.name && ex.name.trim(); });
+  }
+  // Remove empty workout days
+  EDIT_PROGRAM.workouts = EDIT_PROGRAM.workouts.filter(function(wk) { return wk.exercises && wk.exercises.length > 0; });
+
+  if (EDIT_PROGRAM.workouts.length === 0) {
+    showToast('Add at least one workout with exercises');
+    return;
+  }
+
+  showToast('Saving program...');
+  fetch('/api/coach/client/' + encodeURIComponent(CURRENT_CLIENT) + '/program', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ program: EDIT_PROGRAM })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok) {
+      showToast('Program saved and pushed to client!');
+      cancelProgramEdit();
+      openClientDetail(CURRENT_CLIENT);
+      loadClients();
+    } else {
+      showToast(data.error || 'Failed to save program');
+    }
+  }).catch(function() {
+    showToast('Connection error');
+  });
+}
+
+/* ---------- Template Library ---------- */
+var CACHED_TEMPLATES = [];
+
+function fetchTemplates(callback) {
+  fetch('/api/coach/templates', { credentials: 'same-origin' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        CACHED_TEMPLATES = data.templates || [];
+        if (callback) callback(CACHED_TEMPLATES);
+      } else {
+        showToast(data.error || 'Failed to load templates');
+      }
+    })
+    .catch(function() { showToast('Error loading templates'); });
+}
+
+function openTemplateManager() {
+  document.getElementById('templateModal').classList.add('active');
+  fetchTemplates(function(templates) {
+    renderTemplateManagerList(templates);
+  });
+}
+
+function closeTemplateManager() {
+  document.getElementById('templateModal').classList.remove('active');
+}
+
+function renderTemplateManagerList(templates) {
+  var container = document.getElementById('templateManagerList');
+  if (!templates || templates.length === 0) {
+    container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center; padding:24px;">No templates found.</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < templates.length; i++) {
+    var t = templates[i];
+    var isSys = !!t.is_system;
+    var badgeClass = isSys ? 'tpl-badge-system' : 'tpl-badge-custom';
+    var badgeText = isSys ? 'SYSTEM' : 'CUSTOM';
+    var workoutCount = (t.workouts || []).length;
+    var totalEx = 0;
+    for (var w = 0; w < workoutCount; w++) {
+      totalEx += ((t.workouts[w].exercises || []).length);
+    }
+    html += '<div class="tpl-card">';
+    html += '  <div class="tpl-header">';
+    html += '    <div class="tpl-title">' + escHtml(t.title || 'Untitled Split') + '</div>';
+    html += '    <span class="tpl-badge ' + badgeClass + '">' + badgeText + '</span>';
+    html += '  </div>';
+    if (t.splitName) {
+      html += '  <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:4px; font-family:var(--font-mono);">' + escHtml(t.splitName) + '</div>';
+    }
+    if (t.description) {
+      html += '  <div class="tpl-desc">' + escHtml(t.description) + '</div>';
+    }
+    html += '  <div class="tpl-actions">';
+    html += '    <span>' + workoutCount + ' Days &bull; ' + totalEx + ' Exercises</span>';
+    html += '    <div>';
+    if (!isSys) {
+      html += '      <button class="btn btn-sm" onclick="event.stopPropagation(); deleteCustomTemplate(\'' + escAttr(t.id) + '\')" style="color:var(--rose); padding:2px 8px; font-size:0.68rem;">Delete</button>';
+    }
+    html += '    </div>';
+    html += '  </div>';
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function deleteCustomTemplate(tplId) {
+  if (!confirm('Are you sure you want to delete this custom template?')) return;
+  fetch('/api/coach/template/' + encodeURIComponent(tplId), {
+    method: 'DELETE',
+    credentials: 'same-origin'
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok) {
+      showToast('Template deleted');
+      openTemplateManager();
+    } else {
+      showToast(data.error || 'Failed to delete template');
+    }
+  }).catch(function() { showToast('Connection error'); });
+}
+
+function createNewTemplateFromManager() {
+  var title = prompt('Enter template title (e.g. Legs Hypertrophy 2x):');
+  if (!title || !title.trim()) return;
+  var split = prompt('Split abbreviation (e.g. Legs 2x):') || '';
+  var desc = prompt('Short description:') || '';
+  var defaultWorkouts = [
+    {
+      id: 'day_1',
+      name: 'Day 1',
+      day: 'Monday',
+      exercises: [
+        { name: 'Barbell Back Squat', sets: 4, reps: '8-10', rir: '2', load: '', type: 'compound' },
+        { name: 'Romanian Deadlift', sets: 3, reps: '8-10', rir: '2', load: '', type: 'compound' }
+      ]
+    }
+  ];
+  fetch('/api/coach/templates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({
+      title: title.trim(),
+      splitName: split.trim(),
+      description: desc.trim(),
+      workouts: defaultWorkouts
+    })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok) {
+      showToast('Template created!');
+      openTemplateManager();
+    } else {
+      showToast(data.error || 'Failed to create template');
+    }
+  }).catch(function() { showToast('Connection error'); });
+}
+
+/* ---------- Apply Template Picker ---------- */
+function openApplyTemplateModal() {
+  document.getElementById('applyTemplateModal').classList.add('active');
+  fetchTemplates(function(templates) {
+    renderApplyTemplatePicker(templates);
+  });
+}
+
+function closeApplyTemplateModal() {
+  document.getElementById('applyTemplateModal').classList.remove('active');
+}
+
+function renderApplyTemplatePicker(templates) {
+  var container = document.getElementById('applyTemplatePickerList');
+  if (!templates || templates.length === 0) {
+    container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center; padding:20px;">No templates found.</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < templates.length; i++) {
+    var t = templates[i];
+    var isSys = !!t.is_system;
+    var badgeClass = isSys ? 'tpl-badge-system' : 'tpl-badge-custom';
+    var badgeText = isSys ? 'SYSTEM' : 'CUSTOM';
+    var workoutCount = (t.workouts || []).length;
+    var totalEx = 0;
+    for (var w = 0; w < workoutCount; w++) {
+      totalEx += ((t.workouts[w].exercises || []).length);
+    }
+    html += '<div class="tpl-card" onclick="applyTemplateToCurrentClient(\'' + escAttr(t.id) + '\')">';
+    html += '  <div class="tpl-header">';
+    html += '    <div class="tpl-title">' + escHtml(t.title || 'Untitled') + '</div>';
+    html += '    <span class="tpl-badge ' + badgeClass + '">' + badgeText + '</span>';
+    html += '  </div>';
+    if (t.splitName) {
+      html += '  <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:4px; font-family:var(--font-mono);">' + escHtml(t.splitName) + '</div>';
+    }
+    if (t.description) {
+      html += '  <div class="tpl-desc">' + escHtml(t.description) + '</div>';
+    }
+    html += '  <div class="tpl-actions">';
+    html += '    <span>' + workoutCount + ' Days &bull; ' + totalEx + ' Exercises</span>';
+    html += '    <span style="color:var(--accent); font-weight:600;">Click to Apply &rarr;</span>';
+    html += '  </div>';
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function applyTemplateToCurrentClient(tplId) {
+  var tpl = CACHED_TEMPLATES.find(function(t) { return t.id === tplId; });
+  if (!tpl) { showToast('Template not found'); return; }
+  if (!confirm('Apply "' + tpl.title + '" to ' + CURRENT_CLIENT + '? This will populate the program editor.')) return;
+
+  // Ensure editor is open
+  var editor = document.getElementById('programEditor');
+  if (editor.style.display !== 'block') {
+    toggleProgramEditor();
+  }
+
+  // Deep clone workouts
+  EDIT_PROGRAM.title = tpl.title;
+  EDIT_PROGRAM.splitName = tpl.splitName || '';
+  EDIT_PROGRAM.rationale = tpl.description || '';
+  EDIT_PROGRAM.workouts = JSON.parse(JSON.stringify(tpl.workouts || []));
+
+  document.getElementById('progTitle').value = EDIT_PROGRAM.title;
+  document.getElementById('progSplit').value = EDIT_PROGRAM.splitName;
+  document.getElementById('progRationale').value = EDIT_PROGRAM.rationale;
+
+  renderWorkoutEditor();
+  closeApplyTemplateModal();
+  showToast('Template "' + tpl.title + '" applied! Click "Save & Push" to sync.');
+}
+
+function saveCurrentAsTemplate() {
+  var prog = null;
+  if (EDIT_PROGRAM && document.getElementById('programEditor').style.display === 'block') {
+    prog = EDIT_PROGRAM;
+    prog.title = document.getElementById('progTitle').value.trim() || 'Custom Split';
+    prog.splitName = document.getElementById('progSplit').value.trim();
+  } else if (CURRENT_CLIENT_STATE && CURRENT_CLIENT_STATE.program) {
+    prog = CURRENT_CLIENT_STATE.program;
+  }
+  if (!prog || !prog.workouts || prog.workouts.length === 0) {
+    showToast('No active workout program to save as template');
+    return;
+  }
+  var title = prompt('Save template as:', prog.title || prog.name || 'Custom Split');
+  if (!title || !title.trim()) return;
+  var desc = prompt('Description / target athlete notes:') || '';
+
+  showToast('Saving template...');
+  fetch('/api/coach/templates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({
+      title: title.trim(),
+      splitName: prog.splitName || '',
+      description: desc.trim(),
+      workouts: prog.workouts
+    })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok) {
+      showToast('Template saved to library!');
+      fetchTemplates();
+    } else {
+      showToast(data.error || 'Failed to save template');
+    }
+  }).catch(function() { showToast('Connection error'); });
+}
+
+/* ---------- Print / PDF Export ---------- */
+function printClientProgram() {
+  if (!CURRENT_CLIENT) return;
+  var prog = (CURRENT_CLIENT_STATE && CURRENT_CLIENT_STATE.program) || {};
+  var banner = document.getElementById('printBanner');
+  var titleEl = document.getElementById('printProgTitle');
+  var metaEl = document.getElementById('printProgMeta');
+
+  titleEl.textContent = (prog.title || prog.name || 'ATHLETE TRAINING PROGRAM').toUpperCase();
+  var dateStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  var coachStr = (COACH_USER && COACH_USER.username) ? ('Coach: ' + COACH_USER.username) : 'Master Protocol';
+  metaEl.textContent = 'Athlete: ' + CURRENT_CLIENT.toUpperCase() + ' | ' + coachStr + ' | Split: ' + (prog.splitName || 'Custom') + ' | Date: ' + dateStr;
+
+  banner.style.display = 'block';
+  window.print();
+  setTimeout(function() {
+    banner.style.display = 'none';
+  }, 1000);
+}
+
+/* ---------- Invites ---------- */
+function loadInvites() {
+  fetch('/api/coach/invites', { credentials: 'same-origin' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) renderInvites(data.invites || []);
+    });
+}
+
+function renderInvites(invites) {
+  var list = document.getElementById('inviteList');
+  var empty = document.getElementById('inviteEmpty');
+  if (invites.length === 0) {
+    empty.style.display = 'block';
+    list.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  var html = '';
+  for (var i = 0; i < invites.length; i++) {
+    var inv = invites[i];
+    var statusColor = inv.status === 'active' ? 'var(--emerald-light)' : inv.status === 'used' ? 'var(--text-muted)' : 'var(--rose)';
+    html += '<div class="invite-row">';
+    html += '  <span class="invite-code">' + escHtml(inv.code) + '</span>';
+    html += '  <span style="color:' + statusColor + '; font-size:0.72rem; text-transform:uppercase;">' + inv.status + '</span>';
+    html += '  <span style="font-size:0.72rem; color:var(--text-muted);">' + escHtml(inv.used_by || '-') + '</span>';
+    html += '  <span style="font-size:0.72rem; color:var(--text-muted);">' + escHtml(inv.expires) + '</span>';
+    html += '  <div>';
+    if (inv.status === 'active') {
+      html += '    <button class="btn btn-sm" onclick="copyInvite(\'' + inv.code + '\')" title="Copy">Copy</button>';
+      html += '    <button class="btn btn-sm" onclick="revokeInvite(\'' + inv.code + '\')" title="Revoke" style="color:var(--rose);margin-left:4px;">Revoke</button>';
+    }
+    html += '  </div>';
+    html += '</div>';
+  }
+  list.innerHTML = html;
+}
+
+function generateInvite() {
+  fetch('/api/coach/invite/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: '{}'
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok) {
+      showToast('Invite code generated: ' + data.code);
+      loadInvites();
+    } else {
+      showToast(data.error || 'Failed to generate invite');
+    }
+  });
+}
+
+function copyInvite(code) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(code).then(function() { showToast('Copied: ' + code); });
+  } else {
+    showToast('Code: ' + code);
+  }
+}
+
+function revokeInvite(code) {
+  if (!confirm('Revoke invite code ' + code + '?')) return;
+  fetch('/api/coach/invite/' + code, {
+    method: 'DELETE',
+    credentials: 'same-origin'
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.ok) {
+      showToast('Invite revoked');
+      loadInvites();
+    } else {
+      showToast(data.error || 'Failed to revoke');
+    }
+  });
+}
+
+/* ---------- Utility ---------- */
+function escHtml(s) {
+  var div = document.createElement('div');
+  div.appendChild(document.createTextNode(s || ''));
+  return div.innerHTML;
+}
+
+/* ---------- Boot ---------- */
+function boot() {
+  fetch('/api/me', { credentials: 'same-origin' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok && data.user && data.user.role === 'coach') {
+        COACH_USER = data.user;
+        showApp();
+      }
+    });
+}
+
+boot();
+
+</script>
+</body>
+</html>
