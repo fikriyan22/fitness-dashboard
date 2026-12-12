@@ -112,6 +112,31 @@ class PublicHTTPTests(unittest.TestCase):
             finally:
                 self.stop_server()
 
+    def test_secure_cookie_flag_for_https_proxy(self):
+        with tempfile.TemporaryDirectory(prefix='public-http-', dir=os.environ.get('TMPDIR')) as tmp:
+            data = Path(tmp)
+            self.password = secrets.token_urlsafe(24)
+            try:
+                self.start_server(data, '', FITNESS_OPEN_REGISTRATION='1')
+                conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+                conn.request('POST', '/api/register', json.dumps({'username': 'synthetic_plain', 'password': self.password}),
+                             {'Content-Type': 'application/json'})
+                response = conn.getresponse(); response.read(); conn.close()
+                self.assertNotIn('Secure', response.getheader('Set-Cookie', ''))
+                self.stop_server()
+                self.start_server(data, '', FITNESS_OPEN_REGISTRATION='1', FITNESS_SECURE_COOKIES='1')
+                for path, body in (('/api/register', {'username': 'synthetic_tls', 'password': self.password}),
+                                   ('/api/logout', {})):
+                    conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+                    conn.request('POST', path, json.dumps(body), {'Content-Type': 'application/json'})
+                    response = conn.getresponse(); response.read(); conn.close()
+                    self.assertEqual(response.status, 200, path)
+                    cookie = response.getheader('Set-Cookie', '')
+                    self.assertIn('HttpOnly', cookie, path)
+                    self.assertIn('; Secure', cookie, path)
+            finally:
+                self.stop_server()
+
     def test_clean_first_use_restart_and_access_boundaries(self):
         with tempfile.TemporaryDirectory(prefix='public-http-', dir=os.environ.get('TMPDIR')) as tmp:
             data = Path(tmp)

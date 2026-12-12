@@ -24,7 +24,8 @@ class ValidatorTests(unittest.TestCase):
     def test_strict_export_and_extra_artifact(self):
         with tempfile.TemporaryDirectory(prefix='public-scan-', dir=os.environ.get('TMPDIR')) as tmp:
             root = Path(tmp)
-            (root / 'scripts').mkdir()
+            for folder in verify_public.SUBDIRS:
+                (root / folder).mkdir()
             for relative in verify_public.MANIFEST:
                 shutil.copyfile(verify_public.ROOT / relative, root / relative)
             findings, _ = verify_public.validate(root, strict_tree=True)
@@ -32,6 +33,9 @@ class ValidatorTests(unittest.TestCase):
             (root / 'runtime').mkdir()
             (root / 'runtime' / 'unread.db').write_bytes(b'synthetic-not-a-database')
             self.assertTrue(verify_public.validate(root, strict_tree=True)[0])
+            (root / 'runtime' / 'unread.db').unlink(); (root / 'runtime').rmdir()
+            (root / 'deploy' / 'production.env').write_text('UNREVIEWED=1', encoding='utf-8')
+            self.assertIn('deploy/: extra publication artifact', verify_public.validate(root, strict_tree=True)[0])
 
     def test_blank_defaults_required(self):
         findings = verify_public.scan_text('index.html', "var DEFAULT_STATS = {weight: 99};")

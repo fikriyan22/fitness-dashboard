@@ -1,0 +1,32 @@
+[Unit]
+Description=Fitness Dashboard (Python standard library server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fitness
+Group=fitness
+WorkingDirectory=/usr/local/lib/fitness-dashboard
+EnvironmentFile=/etc/fitness-dashboard.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /usr/local/lib/fitness-dashboard/server.py
+Restart=on-failure
+RestartSec=3
+
+# Sandboxing: the service may write only to its data directory.
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/fitness-dashboard
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
