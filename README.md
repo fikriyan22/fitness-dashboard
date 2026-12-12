@@ -2,7 +2,17 @@
 
 Source-only public edition for [wortelbiru/fitness-dashboard](https://github.com/wortelbiru/fitness-dashboard). A Python standard-library server and two standalone HTML/JavaScript dashboards. No package manager, build step, CDN, or installation is required.
 
-## Quickstart
+## Quickstart (personal use, 1 minute)
+
+```sh
+python3 server.py
+```
+
+Open `http://127.0.0.1:8090/`, choose **Create Account**, pick a username and a password of at least 12 characters, and leave **Invite Code** blank. Choose a plan (Beginner, Normal, or HYROX), enter age, height, and weight, then tap **Create my plan now** (or **Next** to fine-tune goal, schedule, equipment, and health screening). Tap **Start workout** to be guided set by set, or **How to** on any exercise for an animated demo. You can also tick exercises and type loads directly in the weekly program. Everything is saved to the server automatically.
+
+Personal sign-up without an invite is enabled by default only while the server binds to a loopback address. Set `FITNESS_OPEN_REGISTRATION=0` to require coach invites, or `1` to allow it on other bind addresses.
+
+## Quickstart (coach and clients)
 
 Requires Python 3.10+ and a modern browser. Run from the repository directory:
 
@@ -16,11 +26,17 @@ python3 server.py
 
 Open `http://127.0.0.1:8090/master`. Select **Register**, choose a new coach username and a password of at least 12 characters, and enter the operator key set above. Retrieve that key privately from your process environment; do not share or commit it. The server creates no accounts or known passwords on startup. Leaving the key unset disables coach registration. Anyone holding this key can create a coach, so remove it from the server environment and restart your own instance after registration if you want to close registration.
 
-From the coach panel, generate an invite code. Clients register at `http://127.0.0.1:8090/` with their own username, password, and invite. Invites expire after seven days, are single-use, and can be revoked. Coaches can use **My Dashboard** to access their own tracker. Clients can enter their own measurements and choose **Use starter plan (no AI)** during onboarding, or coaches can assign a template. AI is optional.
+From the coach panel, generate an invite code. Clients register at `http://127.0.0.1:8090/` with their own username, password, and invite; the invite links the client to that coach. Invites expire after seven days, are single-use, and can be revoked. Coaches can use **My Dashboard** to access their own tracker. Clients can enter their own measurements and choose **Use starter plan (no AI)** during onboarding, or coaches can assign a template. AI is optional.
 
 Stop this instance with Ctrl-C. Restart with the same data directory to retain accounts, sessions, programs, and tracking. This distribution does not automatically discover or import old JSON records.
 
 ## Features
+
+- Three ready-made plans, switchable at any time from the dashboard: **Beginner** (3-day full body), **Normal** (4-day upper/lower), and **HYROX** (running intervals plus the eight race stations). Gym and home variants are included.
+- Animated movement demos: every exercise has a **How to** button that opens a looping figure animation (pause and half-speed controls), step-by-step instructions, target muscles, a coach cue, and common mistakes. Animations are drawn in inline SVG; no images, video, or network access is needed.
+- A **Today** card shows the scheduled session (or the next one on rest days) with a one-tap **Start workout** button.
+- Guided workout mode: one exercise at a time with set counter, weight entry saved to the tracker, an automatic rest timer (beep and vibration where supported), and a summary at the end.
+- Mobile layout with bottom navigation.
 
 - Multiple accounts, salted PBKDF2 password hashes, cookie sessions, login/logout, and persisted sessions.
 - Coach/client ownership, invite generation/revocation, client summaries, coaching notes, reusable templates, and program assignment.
@@ -40,6 +56,7 @@ The server reads **process environment variables only**. `.env.example` document
 | `FITNESS_PORT` | `8090` | TCP port; `0` selects an unused port for tests. |
 | `FITNESS_DATA_DIR` | `data` beside `server.py` | Private writable SQLite/archive directory; relative paths resolve from the working directory. |
 | `FITNESS_COACH_REGISTRATION_KEY` | unset | Operator-supplied coach signup key; signup disabled when unset. |
+| `FITNESS_OPEN_REGISTRATION` | on for loopback host, else off | `1` lets clients sign up without a coach invite; `0` requires an invite. |
 | `FITNESS_AI_URL` | unset | Full HTTP(S) chat completion endpoint, e.g. `https://provider.example/v1/chat/completions`. |
 | `FITNESS_AI_MODEL` | unset | Provider model identifier. |
 | `FITNESS_AI_API_KEY` | unset | Provider bearer credential. |
@@ -87,4 +104,4 @@ This is a local/self-hosted prototype, **not production-ready**. Python's develo
 
 Only `/`, `/index.html`, `/master`, `/master/`, `/master.html`, and `/apple-touch-icon.png` are served as static assets. All other static paths (including Python source, configuration, dotfiles, runtime databases, and directory listings) return 404 for GET and HEAD. Authentication and ownership checks protect the state APIs. This allowlist does not make the server production-hardened.
 
-Keep the default loopback binding. Public exposure requires an independent security review, TLS/reverse proxy configuration, secure cookies, rate/body limits, CSRF/origin policy review, reliable backups and erasure policy, and concurrency design. Do not mount the repository/data directory as an unrestricted static web root. This work does not deploy or configure any service.
+Keep the default loopback binding. If you bind to any other address, leave `FITNESS_OPEN_REGISTRATION` unset or `0` so strangers cannot create accounts. Public exposure requires an independent security review, TLS/reverse proxy configuration, secure cookies, rate/body limits, CSRF/origin policy review, reliable backups and erasure policy, and concurrency design. Do not mount the repository/data directory as an unrestricted static web root. This work does not deploy or configure any service.

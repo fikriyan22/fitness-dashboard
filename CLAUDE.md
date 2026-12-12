@@ -38,6 +38,8 @@ Read process environment variables only; never discover host-private config.
 FITNESS_HOST/FITNESS_PORT default to 127.0.0.1/8090.
 FITNESS_DATA_DIR defaults to data beside server.py; keep it private.
 No bootstrap accounts. FITNESS_COACH_REGISTRATION_KEY enables coach signup.
+FITNESS_OPEN_REGISTRATION (1/0) allows invite-free client signup;
+unset means on only for a loopback bind address.
 AI is off unless FITNESS_AI_URL, FITNESS_AI_MODEL, and FITNESS_AI_API_KEY
 are all explicit; no fallback providers. FITNESS_AI_TIMEOUT defaults to 60.
 Use .env.example as documentation, not a loaded configuration file.

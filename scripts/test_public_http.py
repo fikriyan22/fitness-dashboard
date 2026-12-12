@@ -18,10 +18,10 @@ import server
 
 
 class PublicHTTPTests(unittest.TestCase):
-    def start_server(self, data, key):
+    def start_server(self, data, key, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith('FITNESS_')}
         env.update(FITNESS_DATA_DIR=str(data), FITNESS_HOST='127.0.0.1', FITNESS_PORT='0',
-                   FITNESS_COACH_REGISTRATION_KEY=key, PYTHONDONTWRITEBYTECODE='1')
+                   FITNESS_COACH_REGISTRATION_KEY=key, PYTHONDONTWRITEBYTECODE='1', **extra)
         self.process = subprocess.Popen([sys.executable, str(ROOT / 'server.py')],
                                         cwd=data, env=env, stdout=subprocess.PIPE,
                                         stderr=subprocess.DEVNULL, text=True)
@@ -63,6 +63,37 @@ class PublicHTTPTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body['user']['role'], 'coach')
         return cookie
+
+    def test_personal_registration_without_invite(self):
+        with tempfile.TemporaryDirectory(prefix='public-http-', dir=os.environ.get('TMPDIR')) as tmp:
+            data = Path(tmp)
+            self.password = secrets.token_urlsafe(24)
+            try:
+                # Loopback default: personal sign-up is open and needs no coach.
+                self.start_server(data, '')
+                self.assertTrue(self.request('GET', '/api/config')[1]['open_registration'])
+                status, body, solo = self.request('POST', '/api/register', {
+                    'username': 'synthetic_solo', 'password': self.password})
+                self.assertEqual(status, 200)
+                self.assertEqual(body['user']['role'], 'user')
+                state = self.request('GET', '/api/state', cookie=solo)[1]['state']
+                state['loads'] = {'synthetic_0': '7.5'}
+                self.assertEqual(self.request('POST', '/api/state', state, solo)[0], 200)
+                self.assertEqual(self.request('GET', '/api/state', cookie=solo)[1]['state']['loads'],
+                                 {'synthetic_0': '7.5'})
+                # An invalid invite is still rejected rather than ignored.
+                self.assertEqual(self.request('POST', '/api/register', {
+                    'username': 'synthetic_bad', 'password': self.password, 'invite_code': 'NOPE99'})[0], 400)
+                self.stop_server()
+                # Explicitly closed: invite required again.
+                self.start_server(data, '', FITNESS_OPEN_REGISTRATION='0')
+                self.assertFalse(self.request('GET', '/api/config')[1]['open_registration'])
+                status, body, _ = self.request('POST', '/api/register', {
+                    'username': 'synthetic_closed', 'password': self.password})
+                self.assertEqual(status, 400)
+                self.assertIn('Invite code required', body['error'])
+            finally:
+                self.stop_server()
 
     def test_clean_first_use_restart_and_access_boundaries(self):
         with tempfile.TemporaryDirectory(prefix='public-http-', dir=os.environ.get('TMPDIR')) as tmp:

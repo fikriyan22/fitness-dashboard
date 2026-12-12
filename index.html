@@ -3536,7 +3536,7 @@ body {
         <circle cx="50" cy="44" r="3.5" fill="#121318" stroke="#10b981" stroke-width="2"/>
       </svg>
       <h1 class="auth-title">Athletic Performance <span class="accent">Protocol</span></h1>
-      <p class="auth-subtitle">Sign in to access your dashboard. New coach? <a href="/master">Register with your operator key</a>.</p>
+      <p class="auth-subtitle">Sign in to access your dashboard. New here? Choose <strong>Create Account</strong>. Coach? <a href="/master" style="color:var(--accent, #10b981);">Open the coach panel</a>.</p>
     </div>
 
     <div class="auth-tabs">
@@ -3574,8 +3574,9 @@ body {
         <input type="password" id="regPassword" placeholder="Choose a password (12+ chars)" autocomplete="new-password">
       </div>
       <div class="auth-field">
-        <label for="regInviteCode">Invite Code</label>
+        <label for="regInviteCode" id="regInviteLabel">Invite Code</label>
         <input type="text" id="regInviteCode" placeholder="e.g. ABC123" autocapitalize="characters" maxlength="12" style="font-family:var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;">
+        <div id="regInviteHint" style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;"></div>
       </div>
       <div class="auth-error" id="regError" style="display:none;"></div>
       <div class="auth-remember"><label><input type="checkbox" id="regRemember" checked> Remember me</label></div>
@@ -7635,6 +7636,20 @@ function getTodayInfo() {
   var dayIndex = d.getDay(); // 0 Sun ... 6 Sat
   var indo = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var workouts = getUserWorkouts();
+  /* Prefer each workout's own scheduled day when it is recognizable. */
+  var dayNames = [['sun', 'sunday', 'minggu'], ['mon', 'monday', 'senin'], ['tue', 'tuesday', 'selasa'], ['wed', 'wednesday', 'rabu'],
+    ['thu', 'thursday', 'kamis'], ['fri', 'friday', 'jumat'], ['sat', 'saturday', 'sabtu']];
+  var scheduled = false, todays = null;
+  workouts.forEach(function(w) {
+    var tag = String(w.dayId || w.day || '').toLowerCase().replace(/[^a-z]/g, '');
+    for (var di = 0; di < 7; di++) {
+      if (dayNames[di].indexOf(tag) >= 0) { scheduled = true; if (di === dayIndex && !todays) todays = w; }
+    }
+  });
+  if (scheduled) {
+    if (todays) return { dayIndex: dayIndex, dayName: indo[dayIndex], workoutId: todays.id, label: String(todays.name).toUpperCase() };
+    return { dayIndex: dayIndex, dayName: indo[dayIndex], workoutId: null, label: (dayIndex === 0 || dayIndex === 6) ? 'ACTIVE REST / ZONE 2' : 'RECOVERY DAY' };
+  }
   var isThreeDay = (workouts.length === 3);
 
   if (isThreeDay) {
@@ -7846,6 +7861,7 @@ function renderTracker() {
     if (isToday) html += '<span class="today-glow-pill">\u25CF TODAY</span>';
     html += '<span class="completed-badge">\u2713 ' + doneCount + '/' + w.exercises.length + '</span>';
     html += '</div><span class="w-subtitle">' + esc(w.subtitle) + '</span></div>';
+    if (!allDone) html += '<button type="button" class="fx-card-start" onclick="event.stopPropagation(); startWorkoutSession(\'' + w.id + '\')">&#9654; ' + (doneCount ? 'Continue' : 'Start') + '</button>';
     if (allDone) {
       html += '<div style="display:flex; align-items:center; gap:8px;">';
       html += '<span class="collapsed-summary">' + w.exercises.length + '/' + w.exercises.length + ' done</span>';
@@ -7891,6 +7907,7 @@ function renderTracker() {
       if (isSs) html += esc(displayName) + ' + ' + esc(displaySs) + '<span class="ss-tag">SS</span>';
       else html += esc(displayName);
       html += '<span class="ex-type-badge ' + typeClass + '" title="' + typeTitle + '">' + typeLabel + '</span>';
+      html += '<button type="button" class="fx-demo-btn" onclick="event.stopPropagation(); openExerciseDemo(\'' + key + '\')" title="Animated demo and form tips"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>How to</button>';
       if (displayKnee) html += '<span class="knee-safe-badge" title="MEDIAL KNEE SAFE \u2014 High foot placement, controlled depth, no knee valgus. Terminal Knee Extension (band) before working sets.">\u26A0 KNEE SAFE</span>';
       html += '</span>';
       html += '<span class="exercise-load">' + esc(displayLoad) + '</span>';
@@ -7926,7 +7943,8 @@ function renderTracker() {
         html += '</div>';
         html += '</div>';
       }
-      html += '<div class="exercise-mobile-meta"><span>' + ex.sets + ' \u00D7 ' + esc(ex.reps) + '</span><span>RIR ' + esc(ex.rir) + '</span><span>' + esc(displayLoad) + '</span></div>';
+      var rirMeta = /\d/.test(String(ex.rir)) ? 'RIR ' + esc(ex.rir) : (ex.rir && ex.rir !== '-' ? esc(ex.rir) + ' effort' : '');
+      html += '<div class="exercise-mobile-meta"><span>' + ex.sets + ' \u00D7 ' + esc(ex.reps) + '</span>' + (rirMeta ? '<span>' + rirMeta + '</span>' : '') + '<span>' + esc(displayLoad) + '</span></div>';
       var exCue = rotation && displayName !== ex.name
         ? (activeVar.note || lookupExerciseCue(displayName))
         : (ex.note || lookupExerciseCue(displayName));
@@ -7949,7 +7967,7 @@ function renderTracker() {
   /* ---- Week progress ---- */
   var completed = getCompletedDayCount(data.checks);
   document.getElementById('completedDays').textContent = completed;
-  var targetEl = document.getElementById('trackerWeekTarget');
+  var targetEl = document.getElementById('trackerWeekTarget') || document.getElementById('targetDaysText');
   if (targetEl) targetEl.textContent = ' / ' + workouts.length + ' Days';
   document.getElementById('weekProgressFill').style.width = Math.min(100, (completed / workouts.length * 100)) + '%';
   document.getElementById('btnCompleteWeek').disabled = completed < workouts.length;
@@ -8805,7 +8823,7 @@ function handleRegisterSubmit(e) {
     if (errEl) { errEl.textContent = 'Username must be at least 3 characters.'; errEl.style.display = 'block'; }
     return;
   }
-  if (!p || p.length < 4) {
+  if (!p || p.length < 12) {
     if (errEl) { errEl.textContent = 'Password must be at least 12 characters.'; errEl.style.display = 'block'; }
     return;
   }
@@ -9342,6 +9360,9 @@ async function submitOnboardingAssessment(useStarter) {
     notes: notesVal,
     aspirations: aspirationsVal
   };
+  if (onboardIntake.plan) intake.plan = onboardIntake.plan;
+  /* Beginner and HYROX plans use the built-in templates, never the AI provider. */
+  if (intake.plan && intake.plan !== 'normal') useStarter = true;
 
   if (!(age >= 15 && age <= 85 && height >= 120 && height <= 230 && weight >= 35 && weight <= 250)) {
     if (errEl) { errEl.textContent = 'Enter your age, height and weight within the displayed ranges.'; errEl.style.display = 'block'; }
@@ -9376,7 +9397,7 @@ async function submitOnboardingAssessment(useStarter) {
     intake.confirmedLoads = confirmedLoadContext(getData(), intake.location);
     var program;
     if (useStarter === true) {
-      program = generatePrescriptionProtocol(intake);
+      program = typeof buildPlanProgram === 'function' ? buildPlanProgram(intake) : generatePrescriptionProtocol(intake);
     } else {
       var result = await fetchPrescription(intake, onboardAbortController.signal);
       program = acceptPrescription(generatePrescriptionProtocol(result.intake), result);
@@ -9425,6 +9446,26 @@ function showAuthScreen() {
   document.getElementById('authScreen').style.display = 'flex';
   document.getElementById('appMain').style.display = 'none';
   switchAuthTab('login');
+  applyRegistrationConfig();
+}
+
+/* Mark the invite field optional when the server allows personal sign-up. */
+function applyRegistrationConfig() {
+  fetch('/api/config', { credentials: 'same-origin' }).then(function(r) { return r.json(); }).then(function(cfg) {
+    var label = document.getElementById('regInviteLabel');
+    var hint = document.getElementById('regInviteHint');
+    var input = document.getElementById('regInviteCode');
+    if (!cfg || !label || !input) return;
+    if (cfg.open_registration) {
+      label.textContent = 'Invite Code (optional)';
+      input.placeholder = 'Optional';
+      if (hint) hint.textContent = 'Leave blank for a personal account, or enter your coach\'s invite code.';
+    } else {
+      label.textContent = 'Invite Code';
+      input.placeholder = 'e.g. ABC123';
+      if (hint) hint.textContent = 'Ask your coach for an invite code.';
+    }
+  }).catch(function() {});
 }
 
 function hideAuthScreen() {
@@ -9451,7 +9492,6 @@ function switchAuthTab(tab) {
     loginTab.classList.remove('active');
     regTab.classList.add('active');
     if (authCont) authCont.classList.add('wizard-mode');
-    setWizardStep(currentWizardStep || 1);
   }
 }
 
@@ -10217,7 +10257,7 @@ async function setTrainingLocation(location) {
     if (data.program && data.program.intake) {
       data.program.intake.location = location;
       data.program.intake.gym = location;
-      data.program = generatePrescriptionProtocol(data.program.intake);
+      data.program = typeof buildPlanProgram === 'function' ? buildPlanProgram(data.program.intake) : generatePrescriptionProtocol(data.program.intake);
     }
     saveData(data);
   }
@@ -10446,6 +10486,1488 @@ if (document.readyState === 'loading') {
 }
 
 
+</script>
+<!-- ================= FITNESS EXPERIENCE MODULE =================
+     Plan library (Beginner / Normal / HYROX), animated movement demos
+     (procedural inline-SVG figures, no external assets), and a guided
+     workout session player with rest timer.                          -->
+<style>
+/* ---------- Mobile bottom navigation ---------- */
+@media (max-width: 768px) {
+  body.fx-ready { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body.fx-ready .tab-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; margin: 0;
+    border-radius: 16px 16px 0 0; border: 1px solid var(--border-default); border-bottom: none;
+    background: rgba(18, 19, 24, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 2px; overflow: visible;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  }
+  body.fx-ready .tab-nav .tab-btn {
+    min-width: 0; flex-direction: column; gap: 3px; font-size: 0.68rem; min-height: 52px; padding: 6px 4px;
+    background: transparent; border-color: transparent; box-shadow: none;
+  }
+  body.fx-ready .tab-nav .tab-btn svg { width: 22px; height: 22px; }
+  body.fx-ready .tab-nav .tab-btn.active { color: var(--emerald-light); }
+  body.fx-ready .toast-container { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Today hero ---------- */
+.fx-hero {
+  position: relative; overflow: hidden; border-radius: var(--radius-xl); padding: 18px 18px 16px;
+  margin-bottom: 14px; border: 1px solid rgba(16, 185, 129, 0.28);
+  background: radial-gradient(120% 140% at 100% 0%, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.04) 45%, transparent 70%), var(--bg-card);
+}
+.fx-hero.rest { border-color: rgba(56, 189, 248, 0.25);
+  background: radial-gradient(120% 140% at 100% 0%, rgba(56, 189, 248, 0.18) 0%, transparent 60%), var(--bg-card); }
+.fx-hero.done { border-color: rgba(245, 158, 11, 0.3);
+  background: radial-gradient(120% 140% at 100% 0%, rgba(245, 158, 11, 0.18) 0%, transparent 60%), var(--bg-card); }
+.fx-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.fx-eyebrow { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--emerald-light); font-weight: 700; }
+.fx-hero.rest .fx-eyebrow { color: var(--cyan-light); }
+.fx-hero.done .fx-eyebrow { color: var(--amber-light); }
+.fx-plan-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-default); color: var(--text-secondary);
+  font-size: 0.72rem; font-weight: 600; cursor: pointer; font-family: var(--font-sans);
+}
+.fx-plan-chip:hover { border-color: var(--border-hover); color: var(--text-primary); }
+.fx-hero h2 { margin: 2px 0 4px; font-size: 1.45rem; font-weight: 750; letter-spacing: -0.01em; color: var(--text-primary); }
+.fx-hero-sub { color: var(--text-secondary); font-size: 0.84rem; margin-bottom: 12px; }
+.fx-hero-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.fx-stat { background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 8px 12px; min-width: 74px; }
+.fx-stat b { display: block; font-size: 1.05rem; color: var(--text-primary); font-family: var(--font-mono); }
+.fx-stat span { font-size: 0.66rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.fx-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.fx-btn-start {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px;
+  padding: 12px 18px; border-radius: var(--radius-lg); border: none; cursor: pointer; font-family: var(--font-sans);
+  font-size: 1rem; font-weight: 750; color: #04130d; background: linear-gradient(180deg, #34d399, #10b981);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+}
+.fx-btn-start:active { transform: translateY(1px); }
+.fx-btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 12px 16px;
+  border-radius: var(--radius-lg); border: 1px solid var(--border-default); background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary); font-family: var(--font-sans); font-size: 0.9rem; font-weight: 600; cursor: pointer;
+}
+.fx-btn-ghost:hover { border-color: var(--border-hover); }
+.fx-preview-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 14px; scrollbar-width: none; }
+.fx-preview-row::-webkit-scrollbar { display: none; }
+.fx-preview {
+  flex: 0 0 auto; width: 92px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 4px 4px 6px; cursor: pointer; text-align: center; color: var(--text-secondary); font-size: 0.64rem; line-height: 1.2;
+}
+.fx-preview svg { width: 100%; height: 64px; display: block; }
+.fx-preview:hover { border-color: rgba(16, 185, 129, 0.4); }
+
+/* ---------- Inline buttons in workout cards ---------- */
+.fx-demo-btn {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px 2px 6px; border-radius: var(--radius-pill);
+  border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); color: var(--emerald-light);
+  font-size: 0.64rem; font-weight: 700; cursor: pointer; vertical-align: middle; font-family: var(--font-sans); letter-spacing: 0.02em;
+}
+.fx-demo-btn:hover { background: rgba(16, 185, 129, 0.18); }
+.fx-demo-btn svg { width: 11px; height: 11px; }
+.fx-card-start {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: var(--radius-pill); border: none; cursor: pointer;
+  background: var(--emerald); color: #04130d; font-weight: 750; font-size: 0.74rem; font-family: var(--font-sans); white-space: nowrap;
+}
+.fx-card-start:hover { background: var(--emerald-light); }
+.fx-change-plan { white-space: nowrap; }
+
+/* ---------- Sheets & overlays ---------- */
+.fx-overlay {
+  position: fixed; inset: 0; z-index: 2000; display: none; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.66); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.fx-overlay.open { display: flex; }
+@media (min-width: 769px) { .fx-overlay { align-items: center; } }
+.fx-sheet {
+  width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-default);
+  border-radius: 20px 20px 0 0; padding: 16px 18px calc(20px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg);
+  animation: fxUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (min-width: 769px) { .fx-sheet { border-radius: 20px; } }
+@keyframes fxUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.fx-grabber { width: 40px; height: 4px; border-radius: 4px; background: var(--border-strong); margin: 0 auto 12px; }
+.fx-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.fx-sheet-head h3 { margin: 0; font-size: 1.15rem; color: var(--text-primary); line-height: 1.25; }
+.fx-sheet-head .fx-sub { color: var(--text-muted); font-size: 0.76rem; margin-top: 3px; }
+.fx-x {
+  flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-default); background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary); cursor: pointer; font-size: 1.1rem; line-height: 1;
+}
+.fx-stage {
+  position: relative; border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); margin-bottom: 12px;
+  background: radial-gradient(80% 90% at 50% 30%, rgba(16, 185, 129, 0.10), transparent 70%), #0b0c10;
+}
+.fx-stage svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.fx-stage-ctrl { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.fx-stage-ctrl button {
+  border: 1px solid var(--border-default); background: rgba(0, 0, 0, 0.5); color: var(--text-secondary); border-radius: var(--radius-pill);
+  padding: 4px 10px; font-size: 0.68rem; cursor: pointer; font-family: var(--font-sans);
+}
+.fx-stage-ctrl button.on { color: var(--emerald-light); border-color: rgba(16, 185, 129, 0.45); }
+.fx-stage-tag {
+  position: absolute; left: 10px; top: 8px; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.fx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fx-chip { font-size: 0.7rem; padding: 4px 9px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-default); color: var(--text-secondary); }
+.fx-chip.muscle { color: var(--emerald-light); border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.07); }
+.fx-sec-title { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 12px 0 6px; }
+.fx-steps { margin: 0; padding: 0; list-style: none; counter-reset: fxs; }
+.fx-steps li { position: relative; padding: 7px 0 7px 34px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.45; border-bottom: 1px solid var(--border-subtle); }
+.fx-steps li:last-child { border-bottom: none; }
+.fx-steps li::before {
+  counter-increment: fxs; content: counter(fxs); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(16, 185, 129, 0.14); color: var(--emerald-light); font-size: 0.72rem; font-weight: 750; display: flex; align-items: center; justify-content: center;
+}
+.fx-avoid li { list-style: none; position: relative; padding: 4px 0 4px 22px; color: var(--text-secondary); font-size: 0.82rem; }
+.fx-avoid { margin: 0; padding: 0; }
+.fx-avoid li::before { content: '\2715'; position: absolute; left: 2px; color: var(--rose); font-size: 0.72rem; top: 5px; }
+.fx-cue { background: var(--bg-subtle, rgba(255,255,255,0.03)); border-left: 3px solid var(--emerald); border-radius: var(--radius-sm); padding: 10px 12px; color: var(--text-secondary); font-size: 0.82rem; line-height: 1.45; }
+
+/* ---------- Plan picker ---------- */
+.fx-plan-grid { display: grid; gap: 10px; }
+.fx-plan-card {
+  text-align: left; width: 100%; display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 12px;
+  border-radius: var(--radius-lg); border: 1px solid var(--border-default); background: rgba(255, 255, 255, 0.02); cursor: pointer;
+  color: var(--text-primary); font-family: var(--font-sans); transition: border-color 0.15s, background 0.15s;
+}
+.fx-plan-card:hover { border-color: var(--border-hover); }
+.fx-plan-card.active { border-color: var(--emerald); background: rgba(16, 185, 129, 0.08); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.35); }
+.fx-plan-card.hyrox.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.08); box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35); }
+.fx-plan-card.normal.active { border-color: var(--cyan); background: rgba(56, 189, 248, 0.08); box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35); }
+.fx-plan-icon { width: 64px; height: 64px; border-radius: 14px; background: #0b0c10; border: 1px solid var(--border-subtle); overflow: hidden; }
+.fx-plan-icon svg { width: 100%; height: 100%; display: block; }
+.fx-plan-name { font-weight: 750; font-size: 1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fx-plan-tag { font-size: 0.62rem; font-family: var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: var(--radius-pill); background: rgba(16, 185, 129, 0.14); color: var(--emerald-light); }
+.fx-plan-card.normal .fx-plan-tag { background: rgba(56, 189, 248, 0.14); color: var(--cyan-light); }
+.fx-plan-card.hyrox .fx-plan-tag { background: rgba(245, 158, 11, 0.14); color: var(--amber-light); }
+.fx-plan-desc { color: var(--text-secondary); font-size: 0.78rem; line-height: 1.4; margin-top: 3px; }
+.fx-plan-meta { color: var(--text-muted); font-size: 0.7rem; margin-top: 5px; font-family: var(--font-mono); }
+.fx-onboard-plan { margin-bottom: 16px; }
+.fx-onboard-plan > label { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
+.fx-quick { margin-top: 10px; width: 100%; }
+
+/* ---------- Workout session player ---------- */
+.fx-player {
+  position: fixed; inset: 0; z-index: 2100; display: none; flex-direction: column; background: #08090c; color: var(--text-primary);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.fx-player.open { display: flex; }
+.fx-p-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.fx-p-title { flex: 1; min-width: 0; }
+.fx-p-title b { display: block; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-p-title span { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); }
+.fx-p-bar { display: flex; gap: 3px; padding: 0 14px 10px; }
+.fx-p-bar i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+.fx-p-bar i.done { background: var(--emerald); }
+.fx-p-bar i.cur { background: rgba(16, 185, 129, 0.5); }
+.fx-p-body { flex: 1; overflow-y: auto; padding: 0 16px 12px; max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.fx-p-stage { border-radius: 18px; overflow: hidden; border: 1px solid var(--border-subtle); position: relative;
+  background: radial-gradient(80% 90% at 50% 30%, rgba(16, 185, 129, 0.12), transparent 70%), #0b0c10; }
+.fx-p-stage svg { display: block; width: 100%; height: auto; max-height: 34vh; }
+.fx-p-name { font-size: 1.35rem; font-weight: 780; margin: 14px 0 4px; line-height: 1.2; }
+.fx-p-target { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fx-p-target .fx-chip { font-size: 0.78rem; padding: 5px 11px; }
+.fx-p-target .fx-chip.big { background: rgba(16, 185, 129, 0.12); color: var(--emerald-light); border-color: rgba(16, 185, 129, 0.35); font-weight: 700; }
+.fx-sets { display: flex; gap: 8px; margin: 6px 0 14px; }
+.fx-sets i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.fx-sets i.done { background: var(--emerald); border-color: var(--emerald); color: #04130d; }
+.fx-sets i.cur { border-color: var(--emerald-light); color: var(--emerald-light); }
+.fx-load { display: flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 8px; margin-bottom: 8px; }
+.fx-load label { flex: 1; font-size: 0.74rem; color: var(--text-muted); padding-left: 6px; line-height: 1.3; }
+.fx-load label b { display: block; color: var(--text-secondary); font-size: 0.82rem; }
+.fx-load button { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--border-default); background: rgba(255, 255, 255, 0.04); color: var(--text-primary); font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.fx-load input { width: 84px; height: 46px; border-radius: 12px; border: 1px solid var(--border-default); background: #0b0c10; color: var(--text-primary); text-align: center; font-size: 1.25rem; font-weight: 750; font-family: var(--font-mono); }
+.fx-p-tip { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.45; margin-top: 8px; }
+.fx-p-foot { padding: 10px 16px 14px; display: flex; gap: 8px; max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.fx-p-foot .fx-btn-start { min-height: 58px; font-size: 1.05rem; }
+.fx-p-foot .fx-btn-ghost { min-height: 58px; padding: 0 14px; }
+.fx-rest { text-align: center; padding-top: 4vh; }
+.fx-ring { position: relative; width: 230px; height: 230px; margin: 0 auto 18px; }
+.fx-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.fx-ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fx-ring .num b { font-size: 3.3rem; font-family: var(--font-mono); font-weight: 700; letter-spacing: -0.02em; }
+.fx-ring .num span { font-size: 0.72rem; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.fx-rest-adj { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; }
+.fx-rest-adj button { min-width: 72px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--border-default); background: rgba(255, 255, 255, 0.04); color: var(--text-primary); font-weight: 700; cursor: pointer; font-family: var(--font-mono); }
+.fx-next { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 10px; }
+.fx-next svg { width: 76px; height: 64px; flex: 0 0 auto; border-radius: 10px; background: #0b0c10; }
+.fx-next small { display: block; color: var(--text-muted); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.fx-next b { font-size: 0.95rem; }
+.fx-done { text-align: center; padding-top: 6vh; }
+.fx-done .medal { width: 96px; height: 96px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(245, 158, 11, 0.35), rgba(245, 158, 11, 0.05)); border: 2px solid rgba(245, 158, 11, 0.6); font-size: 2.6rem; }
+.fx-done h2 { margin: 0 0 6px; font-size: 1.6rem; }
+.fx-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0; }
+.fx-done-stats div { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 12px 6px; }
+.fx-done-stats b { display: block; font-size: 1.3rem; font-family: var(--font-mono); }
+.fx-done-stats span { font-size: 0.66rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+@media (prefers-reduced-motion: reduce) { .fx-sheet { animation: none; } }
+</style>
+
+<script>
+/* ============================================================
+   Fitness experience module
+   ============================================================ */
+
+/* ---------- Plan library ---------- */
+var PLAN_TYPES = {
+  beginner: {
+    id: 'beginner', name: 'Beginner', tag: 'Start here', days: 3, demo: 'squat',
+    desc: 'Three short full-body sessions per week with simple, easy-to-learn movements and plenty of reps left in the tank.',
+    meta: '3 days · 40-50 min · full body'
+  },
+  normal: {
+    id: 'normal', name: 'Normal', tag: 'Muscle & strength', days: 4, demo: 'bench',
+    desc: 'Four-day upper/lower split with progressive overload. For people who already train consistently.',
+    meta: '4 days · 60 min · upper/lower'
+  },
+  hyrox: {
+    id: 'hyrox', name: 'HYROX', tag: 'Hybrid race prep', days: 4, demo: 'sledpush',
+    desc: 'Running intervals plus the eight race stations: SkiErg, sled push and pull, burpee broad jumps, rowing, farmers carry, sandbag lunges and wall balls.',
+    meta: '4 days · 60-75 min · run + stations'
+  }
+};
+
+function fxEx(name, sets, reps, rir, type, note, restSec, load) {
+  return { name: name, sets: sets, reps: reps, rir: rir, type: type, note: note, restSec: restSec, load: load || 'Calibrate to target RIR' };
+}
+
+function buildBeginnerWorkouts(home) {
+  var rest = 'Rest: 60-90s between sets · Leave 2-3 reps in reserve';
+  if (home) {
+    return [
+      { id: 'full_body_a', name: 'Full Body A', day: 'Monday', dayId: 'Mon', subtitle: 'Squat · Push · Core', rest: rest, exercises: [
+        fxEx('Bodyweight Squat', 3, '10-12', '3', 'compound', 'Sit back between your heels, chest tall, knees follow the toes.', 75, 'Bodyweight'),
+        fxEx('Incline Push-Up', 3, '8-12', '3', 'compound', 'Hands on a sturdy table or bench. Body in one straight line.', 75, 'Bodyweight'),
+        fxEx('Dumbbell Bent-Over Row', 3, '10-12', '3', 'compound', 'Hinge forward with a flat back and pull elbows toward your hips.', 75, 'Light dumbbells'),
+        fxEx('Glute Bridge', 2, '12-15', '3', 'isolation', 'Drive through heels and squeeze glutes at the top for one second.', 60, 'Bodyweight'),
+        fxEx('Plank', 3, '20-30 s', '-', 'isolation', 'Squeeze glutes, brace your belly, breathe slowly.', 45, 'Bodyweight')
+      ]},
+      { id: 'full_body_b', name: 'Full Body B', day: 'Wednesday', dayId: 'Wed', subtitle: 'Lunge · Press · Pull', rest: rest, exercises: [
+        fxEx('Reverse Lunge', 2, '8-10 / leg', '3', 'compound', 'Step back softly, lower the back knee toward the floor.', 75, 'Bodyweight'),
+        fxEx('Dumbbell Shoulder Press', 3, '10-12', '3', 'compound', 'Ribs down, press straight overhead without arching.', 75, 'Light dumbbells'),
+        fxEx('Band Lat Pulldown', 3, '12-15', '3', 'compound', 'Anchor the band high, pull elbows down to your ribs.', 60, 'Resistance band'),
+        fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '3', 'compound', 'Push hips back, keep the weights close to your legs.', 75, 'Light dumbbells'),
+        fxEx('Crunch', 2, '12-15', '3', 'isolation', 'Exhale and curl ribs toward pelvis. No pulling on the neck.', 45, 'Bodyweight')
+      ]},
+      { id: 'full_body_c', name: 'Full Body C', day: 'Friday', dayId: 'Fri', subtitle: 'Full-body practice', rest: rest, exercises: [
+        fxEx('Goblet Squat', 3, '10-12', '3', 'compound', 'Hold one dumbbell at your chest. Sit down between the heels.', 75, 'Light dumbbell'),
+        fxEx('Push-Up', 3, '6-10', '3', 'compound', 'Drop to knees or use an incline if form breaks.', 75, 'Bodyweight'),
+        fxEx('Dumbbell Bicep Curl', 2, '10-12', '2-3', 'isolation', 'Elbows stay pinned at your sides.', 60, 'Light dumbbells'),
+        fxEx('Standing Calf Raise', 2, '15-20', '2', 'isolation', 'Pause one second at the top.', 45, 'Bodyweight'),
+        fxEx('Plank', 3, '25-35 s', '-', 'isolation', 'Long body, steady breathing.', 45, 'Bodyweight')
+      ]}
+    ];
+  }
+  return [
+    { id: 'full_body_a', name: 'Full Body A', day: 'Monday', dayId: 'Mon', subtitle: 'Squat · Push · Pull', rest: rest, exercises: [
+      fxEx('Leg Press Machine', 3, '10-12', '3', 'compound', 'Feet shoulder-width, lower until knees reach about 90 degrees, lower back stays on the pad.', 90),
+      fxEx('Chest Press Machine', 3, '10-12', '3', 'compound', 'Shoulder blades back, press smoothly, do not lock elbows hard.', 90),
+      fxEx('Lat Pulldown (Neutral Grip)', 3, '10-12', '3', 'compound', 'Pull the bar to the upper chest and control it back up.', 90),
+      fxEx('Glute Bridge', 2, '12-15', '3', 'isolation', 'Drive through heels, squeeze glutes at the top.', 60, 'Bodyweight'),
+      fxEx('Plank', 3, '20-30 s', '-', 'isolation', 'Brace like someone is about to poke your belly.', 45, 'Bodyweight')
+    ]},
+    { id: 'full_body_b', name: 'Full Body B', day: 'Wednesday', dayId: 'Wed', subtitle: 'Squat · Row · Press', rest: rest, exercises: [
+      fxEx('Goblet Squat', 3, '10-12', '3', 'compound', 'Dumbbell at the chest, elbows inside the knees at the bottom.', 90),
+      fxEx('Seated Cable Row', 3, '10-12', '3', 'compound', 'Sit tall, pull to the lower ribs, squeeze shoulder blades.', 90),
+      fxEx('Dumbbell Shoulder Press', 3, '10-12', '3', 'compound', 'Sit with back support, press up without arching.', 90),
+      fxEx('Seated Leg Curl Machine', 2, '12-15', '2-3', 'isolation', 'Curl heels under the seat, control the way back.', 60),
+      fxEx('Crunch', 2, '12-15', '3', 'isolation', 'Ribs toward pelvis, slow on the way down.', 45, 'Bodyweight')
+    ]},
+    { id: 'full_body_c', name: 'Full Body C', day: 'Friday', dayId: 'Fri', subtitle: 'Hinge · Push · Lunge', rest: rest, exercises: [
+      fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '3', 'compound', 'Hips back, flat back, weights slide along the thighs.', 90),
+      fxEx('Incline Push-Up', 3, '8-12', '3', 'compound', 'Hands on a bench, body in one straight line.', 75, 'Bodyweight'),
+      fxEx('Single-Arm Dumbbell Row', 3, '10-12', '3', 'compound', 'One hand on a bench, pull the elbow toward the hip.', 75),
+      fxEx('Walking Lunge', 2, '8-10 / leg', '3', 'compound', 'Long step, back knee lowers under control.', 75, 'Bodyweight'),
+      fxEx('Standing Calf Raise', 2, '15-20', '2', 'isolation', 'Full range, one-second pause at the top.', 45)
+    ]}
+  ];
+}
+
+function buildHyroxWorkouts(home) {
+  if (home) {
+    return [
+      { id: 'hyrox_strength', name: 'Strength & Carry', day: 'Monday', dayId: 'Mon', subtitle: 'Leg drive · grip · core', rest: 'Rest: 90s strength sets · 60s carries', exercises: [
+        fxEx('Goblet Squat', 4, '10-12', '2', 'compound', 'Leg drive for sled work. Stay tall.', 90),
+        fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '2', 'compound', 'Posterior chain for sled pull and rowing.', 90),
+        fxEx('Push-Up', 3, '10-15', '2', 'compound', 'Same position as the burpee bottom.', 75, 'Bodyweight'),
+        fxEx('Dumbbell Bent-Over Row', 3, '10-12', '2', 'compound', 'Back strength for sled pull.', 75),
+        fxEx('Farmers Carry (Dumbbells)', 4, '40 m', '-', 'compound', 'Heavy dumbbells, tall posture, quick short steps.', 60, 'Heavy dumbbells')
+      ]},
+      { id: 'hyrox_run', name: 'Run Intervals', day: 'Tuesday', dayId: 'Tue', subtitle: 'Engine · race pace', rest: 'Rest: 90s easy jog or walk between reps', exercises: [
+        fxEx('Easy Run Warm-up', 1, '10 min', '-', 'compound', 'Conversational pace. Finish with a few strides.', 60, 'Easy'),
+        fxEx('Interval Run', 6, '800 m', 'Hard', 'compound', 'Target your goal race pace. Keep every rep the same speed.', 90, 'Race pace'),
+        fxEx('Burpee Broad Jump', 3, '10', '-', 'compound', 'Chest to floor, jump forward, land soft.', 60, 'Bodyweight'),
+        fxEx('Plank', 3, '45 s', '-', 'isolation', 'Brace hard, breathe through the belly.', 45, 'Bodyweight')
+      ]},
+      { id: 'hyrox_stations', name: 'Station Skills', day: 'Thursday', dayId: 'Thu', subtitle: 'Lunges · wall-ball sub · jumps', rest: 'Rest: 60-90s between rounds', exercises: [
+        fxEx('Dumbbell Thruster', 4, '15', '-', 'compound', 'Wall-ball substitute: squat, then drive the weights overhead in one motion.', 75, 'Light dumbbells'),
+        fxEx('Walking Lunge', 4, '20 steps', '-', 'compound', 'Sandbag-lunge practice. Hold a backpack or dumbbells.', 75, 'Backpack or dumbbells'),
+        fxEx('Burpee Broad Jump', 4, '8', '-', 'compound', 'Smooth rhythm beats speed. Land and go straight down.', 75, 'Bodyweight'),
+        fxEx('Farmers Carry (Dumbbells)', 3, '50 m', '-', 'compound', 'Do not set the weights down.', 60, 'Heavy dumbbells')
+      ]},
+      { id: 'hyrox_sim', name: 'Race Simulation', day: 'Saturday', dayId: 'Sat', subtitle: 'Run, then a station · repeat', rest: 'Alternate: run, then a station, no planned rest', exercises: [
+        fxEx('Run', 4, '1 km', 'Race', 'compound', 'Run one kilometre before each station below.', 30, 'Race pace'),
+        fxEx('Burpee Broad Jump', 1, '20', '-', 'compound', 'Station one after the first run.', 30, 'Bodyweight'),
+        fxEx('Walking Lunge', 1, '40 steps', '-', 'compound', 'Station two after the second run.', 30, 'Backpack'),
+        fxEx('Dumbbell Thruster', 1, '30', '-', 'compound', 'Station three after the third run.', 30, 'Light dumbbells'),
+        fxEx('Farmers Carry (Dumbbells)', 1, '100 m', '-', 'compound', 'Final station after the fourth run.', 30, 'Heavy dumbbells')
+      ]}
+    ];
+  }
+  return [
+    { id: 'hyrox_strength', name: 'Strength & Sled', day: 'Monday', dayId: 'Mon', subtitle: 'Leg drive · posterior chain · grip', rest: 'Rest: 2 min strength sets · 90s stations', exercises: [
+      fxEx('Barbell Back Squat', 4, '5-6', '2', 'compound', 'Brace, sit between the hips, drive up fast. Builds sled-push power.', 120),
+      fxEx('Romanian Deadlift', 3, '8', '2', 'compound', 'Hips back, bar close. Builds the posterior chain for sled pull and rowing.', 120),
+      fxEx('Sled Push', 4, '25 m', '-', 'compound', 'Low hips, arms locked, short powerful steps.', 90, 'Race weight'),
+      fxEx('Lat Pulldown (Neutral Grip)', 3, '8-10', '2', 'compound', 'Strong lats for SkiErg and sled pull.', 90),
+      fxEx('Farmers Carry', 4, '40 m', '-', 'compound', 'Tall posture, quick steps, crush the handles.', 75, 'Race weight')
+    ]},
+    { id: 'hyrox_run', name: 'Run Intervals', day: 'Tuesday', dayId: 'Tue', subtitle: 'Engine · race pace', rest: 'Rest: 90s easy jog between reps', exercises: [
+      fxEx('Easy Run Warm-up', 1, '10 min', '-', 'compound', 'Conversational pace, then a few strides.', 60, 'Easy'),
+      fxEx('Interval Run', 6, '800 m', 'Hard', 'compound', 'Hold goal race pace. Even splits on every rep.', 90, 'Race pace'),
+      fxEx('SkiErg', 4, '250 m', 'Hard', 'compound', 'Hinge and pull with lats, not just arms.', 60, 'Damper mid'),
+      fxEx('Plank', 3, '45 s', '-', 'isolation', 'Brace hard, breathe through the belly.', 45, 'Bodyweight')
+    ]},
+    { id: 'hyrox_stations', name: 'Station Skills', day: 'Thursday', dayId: 'Thu', subtitle: 'Pull · jump · row · lunge · throw', rest: 'Rest: 60-90s between stations', exercises: [
+      fxEx('Sled Pull', 4, '25 m', '-', 'compound', 'Sit back, hand over hand, keep the rope tight.', 90, 'Race weight'),
+      fxEx('Burpee Broad Jump', 4, '10', '-', 'compound', 'Chest to floor, jump forward, land soft and go again.', 75, 'Bodyweight'),
+      fxEx('Rowing Erg', 4, '250 m', 'Hard', 'compound', 'Legs, then body, then arms. Reverse on the way back.', 75, 'Damper mid'),
+      fxEx('Sandbag Lunge', 3, '20 m', '-', 'compound', 'Bag across the shoulders, back knee touches lightly.', 75, 'Race weight'),
+      fxEx('Wall Ball', 4, '20', '-', 'compound', 'Full squat, then throw to the target in one motion.', 75, 'Race weight')
+    ]},
+    { id: 'hyrox_sim', name: 'Race Simulation', day: 'Saturday', dayId: 'Sat', subtitle: 'Run, then a station · repeat', rest: 'Alternate: run, then a station, no planned rest', exercises: [
+      fxEx('Run', 4, '1 km', 'Race', 'compound', 'Run one kilometre before each station below.', 30, 'Race pace'),
+      fxEx('SkiErg', 1, '500 m', 'Race', 'compound', 'Station one.', 30, 'Damper mid'),
+      fxEx('Sled Push', 1, '50 m', 'Race', 'compound', 'Station two.', 30, 'Race weight'),
+      fxEx('Rowing Erg', 1, '500 m', 'Race', 'compound', 'Station three.', 30, 'Damper mid'),
+      fxEx('Wall Ball', 1, '50', 'Race', 'compound', 'Final station. Break into sets before you fail.', 30, 'Race weight')
+    ]}
+  ];
+}
+
+/* Build a complete program for the selected plan. "normal" keeps the
+   original evidence-based generator; other plans reuse its nutrition,
+   warm-up and goal calculations and swap the training split.         */
+function buildPlanProgram(intake) {
+  intake = Object.assign({}, intake || {});
+  var plan = PLAN_TYPES[intake.plan] ? intake.plan : 'normal';
+  intake.plan = plan;
+  if (plan === 'beginner') intake.experience = 'beginner';
+  var base = generatePrescriptionProtocol(intake);
+  base.intake = intake;
+  base.planType = plan;
+  if (plan === 'normal') return base;
+  var home = (intake.location || intake.gym) === 'home';
+  if (plan === 'beginner') {
+    base.workouts = buildBeginnerWorkouts(home);
+    base.title = 'Beginner Full Body · 3 days/week';
+    base.splitName = 'Beginner Full Body';
+    base.rationale = 'Program Focus\nLearn the basic movement patterns (squat, hinge, push, pull, lunge, core) three times per week.\n\nProgression\nWhen you hit the top of the rep range on every set with good form, add the smallest weight step next session.\n\nPrecautions\nStop for sharp pain, dizziness or chest pain and seek qualified advice.';
+  } else {
+    base.workouts = buildHyroxWorkouts(home);
+    base.title = 'HYROX Hybrid · 4 days/week';
+    base.splitName = 'HYROX Hybrid';
+    base.rationale = 'Program Focus\nRace fitness combines running economy with strength-endurance on eight stations. Each week has one strength day, one interval run, one station-skill day and one race simulation.\n\nProgression\nAdd one interval or shorten rest by 10-15s every 1-2 weeks. Use your race-category weights on stations once technique is solid.\n\nPrecautions\nBuild running volume gradually. Stop for sharp pain, dizziness or chest pain and seek qualified advice.';
+  }
+  base.rotations = {};
+  return base;
+}
+
+function getCurrentPlanId(data) {
+  var p = data && data.program;
+  if (p && PLAN_TYPES[p.planType]) return p.planType;
+  if (p && p.intake && PLAN_TYPES[p.intake.plan]) return p.intake.plan;
+  return 'normal';
+}
+
+/* ---------- Procedural movement figures ---------- */
+var FX_GROUND = 184;
+var FX_SEG = { torso: 46, neck: 6, head: 9, ua: 26, fa: 24, th: 37, sh: 36, ft: 11 };
+
+function fxDir(a) { var r = a * Math.PI / 180; return [Math.sin(r), Math.cos(r)]; }
+function fxStep(p, a, len) { var d = fxDir(a); return [p[0] + d[0] * len, p[1] + d[1] * len]; }
+function fxCross(t) { return [t - 150, t - 30]; }
+function fxSwap(k) {
+  var c = Object.assign({}, k);
+  c.l1 = k.l2 || k.l1; c.l2 = k.l1;
+  c.a1 = k.a2 || k.a1; c.a2 = k.a1;
+  return c;
+}
+
+/* Two-bone IK: leg reaching a point given as angle/distance from the hip. */
+function fxLegIk(hip, leg) {
+  var target = fxStep(hip, leg.a, leg.d);
+  var dx = target[0] - hip[0], dy = target[1] - hip[1];
+  var d = Math.min(Math.sqrt(dx * dx + dy * dy), FX_SEG.th + FX_SEG.sh - 0.01);
+  var base = Math.atan2(dx, dy) * 180 / Math.PI;
+  var cosA = (FX_SEG.th * FX_SEG.th + d * d - FX_SEG.sh * FX_SEG.sh) / (2 * FX_SEG.th * d);
+  var alpha = Math.acos(Math.max(-1, Math.min(1, cosA))) * 180 / Math.PI;
+  var thigh = base + (leg.bend || 1) * alpha;
+  var knee = fxStep(hip, thigh, FX_SEG.th);
+  var shin = Math.atan2(target[0] - knee[0], target[1] - knee[1]) * 180 / Math.PI;
+  return [thigh, shin, leg.ft == null ? 90 : leg.ft];
+}
+
+function fxSolve(k) {
+  var J = { front: k.view === 'front' };
+  var hip = [0, 0];
+  J.hip = hip;
+  if (J.front) {
+    var as = k.as || [1, 1], ls = k.ls || [1, 1];
+    J.sh = [0, -FX_SEG.torso];
+    J.neck = [0, -FX_SEG.torso - FX_SEG.neck];
+    J.head = [0, -FX_SEG.torso - FX_SEG.neck - FX_SEG.head];
+    J.shR = [13, J.sh[1]]; J.shL = [-13, J.sh[1]];
+    J.hR = [8, 0]; J.hL = [-8, 0];
+    var a = k.a1 || [0, 0], l = k.l1 || [0, 0];
+    var mir = function (p, ang, len, side) { var d = fxDir(ang); return [p[0] + side * d[0] * len, p[1] + d[1] * len]; };
+    J.e1 = mir(J.shR, a[0], FX_SEG.ua * as[0], 1); J.w1 = mir(J.e1, a[1], FX_SEG.fa * as[1], 1);
+    J.e2 = mir(J.shL, a[0], FX_SEG.ua * as[0], -1); J.w2 = mir(J.e2, a[1], FX_SEG.fa * as[1], -1);
+    J.k1 = mir(J.hR, l[0], FX_SEG.th * ls[0], 1); J.a1 = mir(J.k1, l[1], FX_SEG.sh * ls[1], 1);
+    J.k2 = mir(J.hL, l[0], FX_SEG.th * ls[0], -1); J.a2 = mir(J.k2, l[1], FX_SEG.sh * ls[1], -1);
+    J.t1 = [J.a1[0] + 5, J.a1[1]]; J.t2 = [J.a2[0] - 5, J.a2[1]];
+  } else {
+    var h = k.h == null ? k.t : k.h;
+    J.sh = fxStep(hip, k.t, FX_SEG.torso);
+    J.neck = fxStep(J.sh, h, FX_SEG.neck);
+    J.head = fxStep(J.neck, h, FX_SEG.head);
+    var a1 = k.a1 || [0, 0], a2 = k.a2 || a1;
+    J.e1 = fxStep(J.sh, a1[0], FX_SEG.ua); J.w1 = fxStep(J.e1, a1[1], FX_SEG.fa);
+    J.e2 = fxStep(J.sh, a2[0], FX_SEG.ua); J.w2 = fxStep(J.e2, a2[1], FX_SEG.fa);
+    var l1 = k.ik1 ? fxLegIk(hip, k.ik1) : (k.l1 || [0, 0, 90]);
+    var l2 = k.ik2 ? fxLegIk(hip, k.ik2) : (k.l2 || (k.ik1 ? l1 : [l1[0] - 4, l1[1] - 2, l1[2]]));
+    J.k1 = fxStep(hip, l1[0], FX_SEG.th); J.a1 = fxStep(J.k1, l1[1], FX_SEG.sh); J.t1 = fxStep(J.a1, l1[2], FX_SEG.ft);
+    J.k2 = fxStep(hip, l2[0], FX_SEG.th); J.a2 = fxStep(J.k2, l2[1], FX_SEG.sh); J.t2 = fxStep(J.a2, l2[2], FX_SEG.ft);
+  }
+  /* Anchoring: place the figure in the 200x200 scene. */
+  var anchor = k.anchor || 'feet', dx = 0, dy = 0;
+  var keys = ['sh', 'neck', 'head', 'e1', 'w1', 'e2', 'w2', 'k1', 'a1', 't1', 'k2', 'a2', 't2', 'hip'];
+  var lowest = -1e9;
+  keys.forEach(function (n) { if (J[n] && J[n][1] > lowest) lowest = J[n][1]; });
+  lowest += 3;
+  if (anchor === 'hip') { dx = k.ax; dy = k.ay; }
+  else if (anchor === 'hands') { dx = k.ax - J.w1[0]; dy = (k.ay == null ? FX_GROUND - 3 : k.ay) - J.w1[1]; }
+  else if (anchor === 'ground') { dx = k.ax == null ? 100 : k.ax; dy = FX_GROUND - lowest; }
+  else { dx = (k.ax == null ? 100 : k.ax) - J.a1[0]; dy = FX_GROUND - lowest; }
+  dy -= (k.lift || 0);
+  Object.keys(J).forEach(function (n) { if (Array.isArray(J[n])) J[n] = [J[n][0] + dx, J[n][1] + dy]; });
+  J.k = k;
+  return J;
+}
+
+function fxLerp(a, b, t) {
+  if (Array.isArray(a) && Array.isArray(b)) return a.map(function (v, i) { return fxLerp(v, b[i], t); });
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    var o = {}; Object.keys(a).forEach(function (key) { o[key] = (key in b) ? fxLerp(a[key], b[key], t) : a[key]; }); return o;
+  }
+  if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * t;
+  return t < 0.5 ? a : b;
+}
+
+function fxNorm(k) {
+  var c = Object.assign({}, k);
+  if (!c.a2 && c.a1) c.a2 = c.a1;
+  if (!c.l2 && c.l1 && !c.ik1 && c.view !== 'front') c.l2 = [c.l1[0] - 4, c.l1[1] - 2, c.l1[2]];
+  return c;
+}
+
+function fxFrameAt(pat, phase) {
+  var f = pat.frames, n = f.length;
+  if (n === 1) return f[0];
+  var seq = pat.mode === 'cycle' ? f.concat([f[0]]) : f.concat(f.slice(0, -1).reverse());
+  var segs = seq.length - 1;
+  var pos = (phase % 1) * segs, i = Math.floor(pos), t = pos - i;
+  t = pat.linear ? t : (1 - Math.cos(Math.PI * t)) / 2;
+  var a = fxNorm(seq[i]), b = fxNorm(seq[i + 1]);
+  var k = fxLerp(a, Object.assign({}, a, b), t);
+  ['anchor', 'view'].forEach(function (key) { k[key] = a[key]; });
+  if (a.ik1 && !b.ik1) k.ik1 = a.ik1;
+  return k;
+}
+
+function fxP(p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+function fxLine(p, q, col, w) { return '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="' + col + '" stroke-width="' + (w || 7) + '" stroke-linecap="round"/>'; }
+function fxPath(pts, col, w) { return '<path d="M' + pts.map(fxP).join(' L') + '" fill="none" stroke="' + col + '" stroke-width="' + (w || 7) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+function fxCircle(p, r, fill, stroke, sw) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="' + (sw || 2) + '"' : '') + '/>'; }
+function fxRect(x, y, w, h, fill, rx) { return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (rx || 2) + '" fill="' + fill + '"/>'; }
+
+var FX_COL = { near: '#f4f4f5', far: '#71717a', hiNear: '#34d399', hiFar: '#0f8a63', prop: '#3f3f46', propHi: '#a1a1aa', cable: '#7dd3fc', ground: 'rgba(255,255,255,0.10)' };
+
+function fxProps(pat, J, layer) {
+  var s = '', k = J.k, list = pat.props || [];
+  list.forEach(function (p) {
+    if ((p.front ? 'front' : 'back') !== layer) return;
+    switch (p.type) {
+      case 'rect': s += fxRect(p.x, p.y, p.w, p.h, p.fill || FX_COL.prop, p.rx); break;
+      case 'line': s += fxLine([p.x1, p.y1], [p.x2, p.y2], p.col || FX_COL.prop, p.w || 5); break;
+      case 'pad': s += fxCircle(p.at === 'ankle' ? [J.a1[0] + (p.dx || 0), J.a1[1] + (p.dy || 0)] : [J.k1[0] + (p.dx || 0), J.k1[1] + (p.dy || 0)], p.r || 5, FX_COL.prop, FX_COL.propHi, 1.5); break;
+      case 'bb': s += fxCircle(J.w1, 13, '#27272a', FX_COL.propHi, 2.5) + fxCircle(J.w1, 3, FX_COL.propHi); break;
+      case 'db': s += fxCircle(J.w2, 5.5, '#27272a', FX_COL.propHi, 2) + fxCircle(J.w1, 6, '#27272a', FX_COL.propHi, 2.2); break;
+      case 'db1': s += fxCircle(J.w1, 6, '#27272a', FX_COL.propHi, 2.2); break;
+      case 'kb': s += fxCircle([(J.w1[0] + J.w2[0]) / 2 + 3, (J.w1[1] + J.w2[1]) / 2 + 2], 8, '#27272a', FX_COL.propHi, 2.2); break;
+      case 'ball': {
+        var hb = [(J.w1[0] + J.w2[0]) / 2 + 2, (J.w1[1] + J.w2[1]) / 2 - 6], fly = Math.max(0, Math.min(1, k.ballFly || 0));
+        var tgt = [p.tx || 150, p.ty || 18];
+        s += fxCircle([hb[0] + (tgt[0] - hb[0]) * fly, hb[1] + (tgt[1] - hb[1]) * fly - Math.sin(Math.PI * fly) * 10], 9, '#3f2d12', '#f59e0b', 2.2); break;
+      }
+      case 'carry': [J.w1, J.w2].forEach(function (w, i) { s += '<rect x="' + (w[0] - 6).toFixed(1) + '" y="' + (w[1] + 2).toFixed(1) + '" width="12" height="13" rx="3" fill="' + (i ? '#3f3f46' : '#52525b') + '" stroke="#a1a1aa" stroke-width="1.5"/>' + fxLine([w[0] - 4, w[1] + 1], [w[0] + 4, w[1] + 1], FX_COL.propHi, 2); }); break;
+      case 'cable': s += fxCircle([p.x, p.y], 4, FX_COL.prop, FX_COL.propHi, 1.5) + fxLine([p.x, p.y], J.w1, FX_COL.cable, 1.6); break;
+      case 'cords': s += fxLine([p.x, p.y], J.w2, FX_COL.cable, 1.4) + fxLine([p.x, p.y], J.w1, FX_COL.cable, 1.6); break;
+      case 'bag': s += '<ellipse cx="' + (J.sh[0] - 4).toFixed(1) + '" cy="' + (J.sh[1] - 5).toFixed(1) + '" rx="14" ry="7" fill="#3f3a2a" stroke="#a8a29e" stroke-width="2"/>'; break;
+      case 'platform': {
+        var d = fxDir((p.angle || 118) - 90), c = J.a1;
+        s += fxLine([c[0] + d[0] * 18, c[1] + d[1] * 18], [c[0] - d[0] * 18, c[1] - d[1] * 18], FX_COL.propHi, 5); break;
+      }
+      case 'backpad': {
+        var dd = fxDir(k.t);
+        var o = [J.hip[0] - 7, J.hip[1] + 6];
+        s += fxLine(o, [o[0] + dd[0] * 50, o[1] + dd[1] * 50], FX_COL.prop, 9); break;
+      }
+      case 'sled': {
+        var x0 = J.w1[0] + 10, top = FX_GROUND - 22;
+        s += fxLine(J.w1, [x0 + 2, top], FX_COL.propHi, 3) + fxRect(x0, top, 44, 20, '#3f3f46', 3) + fxRect(x0 + 8, top - 10, 22, 10, '#27272a', 2);
+        break;
+      }
+      case 'sledpull': {
+        var sx = 168, sy = FX_GROUND - 18;
+        var front = J.w1[0] > J.w2[0] ? J.w1 : J.w2, back = front === J.w1 ? J.w2 : J.w1;
+        s += fxRect(sx, sy, 26, 18, '#3f3f46', 3) + fxLine([sx, sy + 8], front, '#d6d3d1', 1.6) + fxLine(front, back, '#d6d3d1', 1.6) + fxPath([back, [back[0] - 8, FX_GROUND - 6], [30, FX_GROUND - 2]], '#a8a29e', 1.4);
+        break;
+      }
+      case 'rower': {
+        s += fxLine([28, FX_GROUND - 6], [176, FX_GROUND - 6], FX_COL.prop, 4) + fxCircle([172, FX_GROUND - 34], 15, '#18181b', FX_COL.propHi, 2) +
+          fxRect(J.hip[0] - 12, J.hip[1] + 3, 24, 6, '#52525b', 2) + fxLine([J.hip[0], J.hip[1] + 9], [J.hip[0], FX_GROUND - 6], FX_COL.prop, 3) +
+          fxLine([156, FX_GROUND - 20], [148, FX_GROUND - 6], FX_COL.propHi, 3) + fxLine([172, FX_GROUND - 34], J.w1, FX_COL.cable, 1.6);
+        break;
+      }
+      case 'skierg': s += fxRect(150, 2, 10, FX_GROUND - 2, '#27272a', 3) + fxRect(146, 50, 18, 14, '#3f3f46', 2) + fxCircle([150, 6], 3, FX_COL.propHi); break;
+      case 'target': s += fxLine([p.x - 10, p.y], [p.x + 10, p.y], '#f59e0b', 3) + fxLine([p.x, p.y - 4], [p.x, p.y + 4], '#f59e0b', 2); break;
+      case 'bar': s += fxLine([p.x - 30, p.y], [p.x + 30, p.y], FX_COL.propHi, 4); break;
+    }
+  });
+  return s;
+}
+
+function fxSceneSvg(pat, phase, opts) {
+  opts = opts || {};
+  var J = fxSolve(fxFrameAt(pat, phase));
+  var hi = pat.hi || [];
+  var cn = function (part) { return hi.indexOf(part) >= 0 ? FX_COL.hiNear : FX_COL.near; };
+  var cf = function (part) { return hi.indexOf(part) >= 0 ? FX_COL.hiFar : FX_COL.far; };
+  var s = '';
+  if (!opts.noGround) s += fxLine([14, FX_GROUND + 1], [186, FX_GROUND + 1], FX_COL.ground, 2) + '<ellipse cx="' + J.hip[0].toFixed(1) + '" cy="' + (FX_GROUND + 2) + '" rx="34" ry="3" fill="rgba(0,0,0,0.45)"/>';
+  s += fxProps(pat, J, 'back');
+  if (J.front) {
+    s += fxPath([J.hL, J.k2, J.a2, J.t2], cn('legs'), 7) + fxPath([J.hR, J.k1, J.a1, J.t1], cn('legs'), 7);
+    s += fxLine(J.hL, J.hR, cn('torso'), 7) + fxLine(J.hip, J.sh, cn('torso'), 8) + fxLine(J.shL, J.shR, cn('torso'), 7);
+    s += fxPath([J.shL, J.e2, J.w2], cn('arms'), 6.5) + fxPath([J.shR, J.e1, J.w1], cn('arms'), 6.5);
+    s += fxLine(J.sh, J.neck, cn('torso'), 6);
+  } else {
+    s += fxPath([J.sh, J.e2, J.w2], cf('arms'), 6) + fxPath([J.hip, J.k2, J.a2, J.t2], cf('legs'), 6.5);
+    s += fxPath([J.hip, J.sh, J.neck], cn('torso'), 8);
+    s += fxPath([J.hip, J.k1, J.a1, J.t1], cn('legs'), 7);
+  }
+  s += fxCircle(J.head, 8.5, FX_COL.near);
+  if (!J.front) s += fxPath([J.sh, J.e1, J.w1], cn('arms'), 6.5);
+  s += fxProps(pat, J, 'front');
+  return s;
+}
+
+/* ---------- Movement library ---------- */
+var STAND = { t: 180, a1: [2, 2], a2: [-3, -3], l1: [0, 0, 90] };
+var FX_MOVES = {
+  squat: {
+    label: 'Squat', muscles: ['Quads', 'Glutes', 'Core'], period: 2600, hi: ['legs'], props: [{ type: 'kb' }],
+    frames: [{ t: 178, a1: [25, 160], a2: [22, 158], l1: [0, 0, 90], ax: 92 }, { t: 142, h: 150, a1: [40, 170], a2: [38, 168], l1: [82, -24, 90], ax: 92 }],
+    steps: ['Feet about shoulder-width apart, toes slightly out.', 'Brace your core and keep your chest tall.', 'Sit down between your heels until thighs are about parallel.', 'Drive through the whole foot to stand back up.'],
+    mistakes: ['Knees collapsing inward', 'Heels lifting off the floor', 'Rounding the lower back at the bottom']
+  },
+  squatbb: {
+    label: 'Barbell squat', muscles: ['Quads', 'Glutes', 'Lower back'], period: 2800, hi: ['legs'], props: [{ type: 'bb', front: true }],
+    frames: [{ t: 178, a1: [-40, 150], l1: [0, 0, 90], ax: 92 }, { t: 138, h: 150, a1: [-30, 160], l1: [84, -26, 90], ax: 92 }],
+    steps: ['Bar rests on the upper back, hands just outside the shoulders.', 'Take a big breath and brace before each rep.', 'Sit down and slightly back until hips reach knee height.', 'Push the floor away and keep the bar over mid-foot.'],
+    mistakes: ['Chest dropping forward', 'Knees caving in', 'Losing the brace at the bottom']
+  },
+  thruster: {
+    label: 'Thruster', muscles: ['Quads', 'Glutes', 'Shoulders'], period: 2400, hi: ['legs', 'arms'], props: [{ type: 'db' }],
+    frames: [{ t: 142, h: 150, a1: [30, 175], a2: [26, 172], l1: [82, -24, 90], ax: 92 }, { t: 180, a1: [172, 176], a2: [168, 174], l1: [0, 0, 90], ax: 92 }],
+    steps: ['Hold the weights at your shoulders, elbows forward.', 'Squat down with a tall chest.', 'Drive up hard and use that momentum to press overhead.', 'Lower the weights back to the shoulders as you sit into the next rep.'],
+    mistakes: ['Pressing before the legs finish', 'Arching the lower back overhead']
+  },
+  wallball: {
+    label: 'Wall ball', muscles: ['Quads', 'Glutes', 'Shoulders'], period: 2600, mode: 'cycle', hi: ['legs', 'arms'],
+    props: [{ type: 'line', x1: 176, y1: 6, x2: 176, y2: FX_GROUND, col: '#27272a', w: 8 }, { type: 'target', x: 160, y: 12 }, { type: 'ball', tx: 158, ty: 18, front: true }],
+    frames: [
+      { t: 142, h: 150, a1: [25, 160], a2: [22, 156], l1: [82, -24, 90], ax: 86, ballFly: 0 },
+      { t: 178, a1: [110, 150], a2: [106, 146], l1: [0, 0, 70], ax: 86, ballFly: 0.12 },
+      { t: 180, a1: [150, 165], a2: [146, 161], l1: [0, 0, 90], ax: 86, ballFly: 1 },
+      { t: 178, a1: [115, 150], a2: [111, 146], l1: [0, 0, 90], ax: 86, ballFly: 0.08 }
+    ],
+    steps: ['Ball at chest height, feet shoulder-width.', 'Squat until hips go below knees.', 'Stand up explosively and throw the ball to the target.', 'Catch it high and ride it down into the next squat.'],
+    mistakes: ['Shallow squats (no-rep in a race)', 'Throwing only with the arms']
+  },
+  lunge: {
+    label: 'Lunge', muscles: ['Quads', 'Glutes', 'Balance'], period: 2600, hi: ['legs'],
+    frames: [{ t: 180, a1: [5, 5], a2: [-5, -5], l1: [20, -12, 90], l2: [-18, -40, 60], anchor: 'ground', ax: 96 },
+             { t: 180, a1: [5, 5], a2: [-5, -5], l1: [85, -5, 90], l2: [-5, -95, 60], anchor: 'ground', ax: 96 }],
+    steps: ['Stand tall with a long, hip-width stance.', 'Lower straight down until the back knee almost touches the floor.', 'Keep the front knee over the middle of the foot.', 'Push through the front foot to come back up.'],
+    mistakes: ['Front heel lifting', 'Torso leaning far forward', 'Stance too narrow (wobbling)']
+  },
+  sandbaglunge: {
+    label: 'Sandbag lunge', muscles: ['Quads', 'Glutes', 'Upper back'], period: 2600, hi: ['legs'], props: [{ type: 'bag', front: true }],
+    frames: [{ t: 180, a1: [-40, 150], l1: [20, -12, 90], l2: [-18, -40, 60], anchor: 'ground', ax: 96 },
+             { t: 180, a1: [-40, 150], l1: [85, -5, 90], l2: [-5, -95, 60], anchor: 'ground', ax: 96 }],
+    steps: ['Sandbag across the upper back, hold it tight.', 'Step forward and lower until the back knee touches lightly.', 'Stand up fully at the top of each rep.', 'Keep a steady rhythm and breathe.'],
+    mistakes: ['Not standing up fully between steps', 'Letting the bag slip onto the neck']
+  },
+  legpress: {
+    label: 'Leg press', muscles: ['Quads', 'Glutes'], period: 2800, hi: ['legs'],
+    props: [{ type: 'backpad' }, { type: 'rect', x: 52, y: 146, w: 44, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 74, y1: 153, x2: 74, y2: FX_GROUND, w: 4 }, { type: 'platform', angle: 118, front: true }],
+    frames: [{ t: 220, h: 210, a1: [20, 60], anchor: 'hip', ax: 72, ay: 140, ik1: { a: 118, d: 70, bend: 1, ft: 208 } },
+             { t: 220, h: 210, a1: [20, 60], anchor: 'hip', ax: 72, ay: 140, ik1: { a: 118, d: 40, bend: 1, ft: 208 } }],
+    steps: ['Sit with your back and hips flat on the pad.', 'Feet shoulder-width in the middle of the platform.', 'Lower until knees reach about 90 degrees without the hips rolling up.', 'Press back up without locking the knees hard.'],
+    mistakes: ['Lower back peeling off the pad', 'Knees caving in', 'Bouncing at the bottom']
+  },
+  hinge: {
+    label: 'Hip hinge', muscles: ['Hamstrings', 'Glutes', 'Lower back'], period: 2800, hi: ['legs', 'torso'], props: [{ type: 'db', front: true }], equipFromName: true,
+    frames: [{ t: 178, a1: [0, 0], a2: [-2, -2], l1: [3, -2, 90], ax: 96 }, { t: 100, h: 105, a1: [0, 0], a2: [-2, -2], l1: [22, -6, 90], ax: 96 }],
+    steps: ['Stand tall, soft knees, weights in front of the thighs.', 'Push your hips back like closing a car door with your bum.', 'Keep the back flat and weights close to the legs.', 'Stop at a strong hamstring stretch, then drive hips forward to stand.'],
+    mistakes: ['Rounding the back', 'Bending the knees into a squat', 'Weights drifting away from the legs']
+  },
+  deadlift: {
+    label: 'Deadlift', muscles: ['Glutes', 'Hamstrings', 'Back'], period: 3000, hi: ['legs', 'torso'], props: [{ type: 'bb', front: true }],
+    frames: [{ t: 118, h: 128, a1: [-18, -18], l1: [75, -22, 90], ax: 96 }, { t: 180, a1: [0, 0], l1: [0, 0, 90], ax: 96 }],
+    steps: ['Bar over mid-foot, grip just outside the legs.', 'Hips down, chest up, pull the slack out of the bar.', 'Push the floor away and stand up with the bar close.', 'Lock out with glutes, then lower the same way.'],
+    mistakes: ['Rounding the back', 'Bar drifting forward', 'Leaning back at the top']
+  },
+  bridge: {
+    label: 'Glute bridge', muscles: ['Glutes', 'Hamstrings'], period: 2400, hi: ['legs'],
+    frames: [{ t: -90, h: -90, a1: [90, 90], l1: [140, 15, 90], ax: 128 }, { t: -62, h: -70, a1: [95, 92], l1: [100, 4, 90], ax: 128 }],
+    steps: ['Lie on your back, knees bent, feet flat and hip-width.', 'Press your lower back gently into the floor.', 'Drive through the heels and lift the hips to a straight line.', 'Squeeze glutes for one second, lower slowly.'],
+    mistakes: ['Arching the lower back at the top', 'Pushing through the toes']
+  },
+  bench: {
+    label: 'Chest press', muscles: ['Chest', 'Triceps', 'Front shoulders'], period: 2600, hi: ['arms'], equipFromName: true,
+    props: [{ type: 'rect', x: 30, y: 146, w: 92, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 40, y1: 153, x2: 40, y2: FX_GROUND }, { type: 'line', x1: 112, y1: 153, x2: 112, y2: FX_GROUND }, { type: 'bb', front: true }],
+    frames: [{ t: -90, h: -95, a1: [180, 180], l1: [80, 0, 90], anchor: 'hip', ax: 96, ay: 140 }, { t: -90, h: -95, a1: [62, 175], l1: [80, 0, 90], anchor: 'hip', ax: 96, ay: 140 }],
+    steps: ['Lie with eyes under the bar, feet flat on the floor.', 'Squeeze shoulder blades together and down.', 'Lower to the middle of the chest with elbows about 45 degrees.', 'Press up and slightly back over the shoulders.'],
+    mistakes: ['Elbows flared to 90 degrees', 'Bouncing off the chest', 'Hips lifting off the bench']
+  },
+  pushup: {
+    label: 'Push-up', muscles: ['Chest', 'Triceps', 'Core'], period: 2400, hi: ['arms', 'torso'],
+    frames: [{ t: 110, h: 108, a1: [0, 0], l1: [-70, -70, 10], anchor: 'hands', ax: 140 }, { t: 104, h: 102, a1: [-45, 30], l1: [-76, -76, 10], anchor: 'hands', ax: 140 }],
+    steps: ['Hands slightly wider than shoulders, body in one straight line.', 'Squeeze glutes and brace the core.', 'Lower the chest toward the floor with elbows about 45 degrees.', 'Push the floor away to the top.'],
+    mistakes: ['Hips sagging', 'Head dropping first', 'Half reps']
+  },
+  ohpress: {
+    label: 'Overhead press', muscles: ['Shoulders', 'Triceps', 'Core'], period: 2400, hi: ['arms'], props: [{ type: 'db', front: true }],
+    frames: [{ t: 180, a1: [28, 172], a2: [24, 170], l1: [0, 0, 90], ax: 96 }, { t: 182, a1: [176, 178], a2: [172, 176], l1: [0, 0, 90], ax: 96 }],
+    steps: ['Weights at shoulder height, palms forward.', 'Ribs down and glutes tight to protect the lower back.', 'Press straight up until arms are by your ears.', 'Lower under control to the shoulders.'],
+    mistakes: ['Arching the lower back', 'Pressing forward instead of up']
+  },
+  pulldown: {
+    label: 'Lat pulldown', muscles: ['Lats', 'Upper back', 'Biceps'], period: 2600, hi: ['arms', 'torso'],
+    props: [{ type: 'rect', x: 66, y: 146, w: 46, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 88, y1: 153, x2: 88, y2: FX_GROUND }, { type: 'line', x1: 96, y1: 14, x2: 150, y2: 14, w: 4 }, { type: 'line', x1: 150, y1: 14, x2: 150, y2: FX_GROUND, w: 6 }, { type: 'rect', x: 116, y: 128, w: 16, h: 6, fill: '#52525b' }, { type: 'cable', x: 96, y: 14 }],
+    frames: [{ t: 186, a1: [168, 172], l1: [90, 0, 90], anchor: 'hip', ax: 90, ay: 140 }, { t: 192, a1: [25, 165], l1: [90, 0, 90], anchor: 'hip', ax: 90, ay: 140 }],
+    steps: ['Thighs locked under the pad, grip slightly wider than shoulders.', 'Lean back a little and lift the chest.', 'Pull the bar to the upper chest, driving elbows down.', 'Let the bar rise slowly until the arms are straight.'],
+    mistakes: ['Pulling behind the neck', 'Swinging the body', 'Shrugging the shoulders']
+  },
+  pullup: {
+    label: 'Pull-up', muscles: ['Lats', 'Biceps', 'Core'], period: 2600, hi: ['arms'], props: [{ type: 'bar', x: 100, y: 8 }],
+    frames: [{ t: 180, a1: [180, 180], l1: [8, -25, 60], anchor: 'hands', ax: 100, ay: 8 }, { t: 178, a1: [18, 172], l1: [20, -35, 60], anchor: 'hands', ax: 100, ay: 8 }],
+    steps: ['Hang with straight arms and shoulders engaged.', 'Pull your elbows down toward your ribs.', 'Bring your chin over the bar.', 'Lower all the way down under control.'],
+    mistakes: ['Kicking the legs', 'Half reps without full hang']
+  },
+  seatedrow: {
+    label: 'Seated row', muscles: ['Upper back', 'Lats', 'Biceps'], period: 2600, hi: ['arms', 'torso'],
+    props: [{ type: 'rect', x: 58, y: 154, w: 46, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 80, y1: 161, x2: 80, y2: FX_GROUND }, { type: 'line', x1: 158, y1: 128, x2: 158, y2: 162, w: 5 }, { type: 'line', x1: 170, y1: 100, x2: 170, y2: FX_GROUND, w: 6 }, { type: 'cable', x: 166, y: 108 }],
+    frames: [{ t: 162, h: 165, a1: [88, 90], l1: [100, 80, 170], anchor: 'hip', ax: 82, ay: 150 }, { t: 186, a1: [-35, 80], l1: [100, 80, 170], anchor: 'hip', ax: 82, ay: 150 }],
+    steps: ['Sit tall with knees slightly bent.', 'Start the pull by squeezing the shoulder blades together.', 'Pull the handle to your lower ribs, elbows close.', 'Reach forward slowly without rounding.'],
+    mistakes: ['Rocking the torso back and forth', 'Shrugging', 'Rounding the back on the stretch']
+  },
+  bentrow: {
+    label: 'Bent-over row', muscles: ['Upper back', 'Lats', 'Rear shoulders'], period: 2400, hi: ['arms', 'torso'], props: [{ type: 'db', front: true }], equipFromName: true,
+    frames: [{ t: 112, h: 118, a1: [0, 0], a2: [-3, -3], l1: [20, -8, 90], ax: 96 }, { t: 112, h: 118, a1: [-100, -5], a2: [-96, -6], l1: [20, -8, 90], ax: 96 }],
+    steps: ['Hinge forward with a flat back, knees soft.', 'Let the weights hang under your shoulders.', 'Pull the elbows back toward your hips.', 'Lower slowly to a full stretch.'],
+    mistakes: ['Standing up as you pull', 'Rounding the back', 'Jerking the weight']
+  },
+  curl: {
+    label: 'Biceps curl', muscles: ['Biceps', 'Forearms'], period: 2200, hi: ['arms'], props: [{ type: 'db', front: true }],
+    frames: [{ t: 180, a1: [4, 4], a2: [-2, -2], l1: [0, 0, 90], ax: 96 }, { t: 180, a1: [8, 162], a2: [2, 158], l1: [0, 0, 90], ax: 96 }],
+    steps: ['Stand tall, elbows by your sides.', 'Curl the weight up without moving the elbows forward.', 'Squeeze at the top.', 'Lower slowly to straight arms.'],
+    mistakes: ['Swinging the hips', 'Elbows drifting forward']
+  },
+  pushdown: {
+    label: 'Triceps pushdown', muscles: ['Triceps'], period: 2200, hi: ['arms'],
+    props: [{ type: 'line', x1: 136, y1: 20, x2: 136, y2: FX_GROUND, w: 6 }, { type: 'cable', x: 130, y: 28 }],
+    frames: [{ t: 172, a1: [8, 150], a2: [4, 146], l1: [0, 0, 90], ax: 86 }, { t: 172, a1: [6, 10], a2: [2, 6], l1: [0, 0, 90], ax: 86 }],
+    steps: ['Stand close to the cable, slight forward lean.', 'Pin elbows to your sides.', 'Push down until the arms are straight.', 'Let the hands rise only to chest height.'],
+    mistakes: ['Elbows moving forward', 'Using body weight to push']
+  },
+  ohtri: {
+    label: 'Overhead triceps extension', muscles: ['Triceps'], period: 2400, hi: ['arms'], props: [{ type: 'db1', front: true }],
+    frames: [{ t: 182, a1: [172, -15], l1: [0, 0, 90], ax: 96 }, { t: 182, a1: [172, 176], l1: [0, 0, 90], ax: 96 }],
+    steps: ['Hold the weight overhead with elbows pointing up.', 'Lower it behind your head by bending only the elbows.', 'Feel the stretch, then extend back up.', 'Keep ribs down the whole time.'],
+    mistakes: ['Elbows flaring wide', 'Arching the back']
+  },
+  lateral: {
+    label: 'Lateral raise', muscles: ['Side shoulders'], period: 2400, hi: ['arms'], props: [{ type: 'db', front: true }],
+    frames: [{ view: 'front', a1: [10, 12], l1: [3, 0], ax: 100 }, { view: 'front', a1: [86, 90], l1: [3, 0], ax: 100 }],
+    steps: ['Stand tall with a slight bend in the elbows.', 'Raise the arms out to the sides, leading with the elbows.', 'Stop at shoulder height.', 'Lower slowly, do not shrug.'],
+    mistakes: ['Shrugging the traps', 'Swinging the weights up', 'Lifting above shoulder height']
+  },
+  fly: {
+    label: 'Chest fly', muscles: ['Chest', 'Front shoulders'], period: 2600, hi: ['arms'],
+    frames: [{ view: 'front', a1: [92, 96], as: [1, 1], l1: [3, 0], ax: 100 }, { view: 'front', a1: [92, 96], as: [0.4, -0.85], l1: [3, 0], ax: 100 }],
+    steps: ['Sit or stand tall, chest up, slight bend in the elbows.', 'Open the arms until you feel a stretch across the chest.', 'Bring the hands together in a big hugging motion.', 'Squeeze the chest, then open slowly.'],
+    mistakes: ['Bending the elbows into a press', 'Going too deep into the shoulder']
+  },
+  facepull: {
+    label: 'Face pull / rear delts', muscles: ['Rear shoulders', 'Upper back', 'Rotator cuff'], period: 2400, hi: ['arms'],
+    props: [{ type: 'line', x1: 176, y1: 40, x2: 176, y2: FX_GROUND, w: 6 }, { type: 'cable', x: 170, y: 72 }],
+    frames: [{ t: 184, a1: [84, 88], l1: [0, 0, 90], ax: 84 }, { t: 186, a1: [-95, 165], l1: [0, 0, 90], ax: 84 }],
+    steps: ['Cable at face height, rope in both hands.', 'Pull toward your forehead, elbows high.', 'Rotate the hands back at the end.', 'Return slowly with straight arms.'],
+    mistakes: ['Elbows dropping low', 'Leaning back to cheat']
+  },
+  crunch: {
+    label: 'Crunch', muscles: ['Abs'], period: 2200, hi: ['torso'],
+    frames: [{ t: -90, h: -92, a1: [-150, -60], l1: [140, 15, 90], anchor: 'hip', ax: 112, ay: 178 }, { t: -122, h: -132, a1: [-168, -75], l1: [140, 15, 90], anchor: 'hip', ax: 112, ay: 178 }],
+    steps: ['Lie on your back, knees bent, hands lightly by your head.', 'Exhale and curl your ribs toward your pelvis.', 'Lift the shoulder blades off the floor.', 'Lower slowly without relaxing completely.'],
+    mistakes: ['Pulling on the neck', 'Using momentum']
+  },
+  legraise: {
+    label: 'Hanging leg raise', muscles: ['Abs', 'Hip flexors'], period: 2600, hi: ['legs', 'torso'], props: [{ type: 'bar', x: 100, y: 8 }],
+    frames: [{ t: 180, a1: [180, 180], l1: [2, 0, 40], anchor: 'hands', ax: 100, ay: 8 }, { t: 176, a1: [178, 180], l1: [88, 92, 170], anchor: 'hands', ax: 100, ay: 8 }],
+    steps: ['Hang from the bar with shoulders engaged.', 'Brace and lift the legs by tilting the pelvis up.', 'Raise to hip height or higher.', 'Lower slowly without swinging.'],
+    mistakes: ['Swinging', 'Only lifting with the hip flexors']
+  },
+  plank: {
+    label: 'Plank', muscles: ['Core', 'Shoulders', 'Glutes'], period: 3000, hi: ['torso'], hold: true,
+    frames: [{ t: 97, h: 100, a1: [0, 90], l1: [-83, -83, 8], anchor: 'ground', ax: 92 }, { t: 98.5, h: 101, a1: [0, 90], l1: [-82, -82, 8], anchor: 'ground', ax: 92 }],
+    steps: ['Elbows under the shoulders, forearms on the floor.', 'Squeeze glutes and brace like bracing for a punch.', 'Keep one straight line from head to heels.', 'Breathe slowly and hold for the target time.'],
+    mistakes: ['Hips sagging', 'Hips piked up high', 'Holding the breath']
+  },
+  backext: {
+    label: 'Back extension', muscles: ['Lower back', 'Glutes', 'Hamstrings'], period: 2600, hi: ['torso', 'legs'],
+    props: [{ type: 'line', x1: 101, y1: 126, x2: 64, y2: 163, w: 9 }, { type: 'line', x1: 64, y1: 163, x2: 58, y2: FX_GROUND, w: 4 }, { type: 'line', x1: 101, y1: 126, x2: 112, y2: FX_GROUND, w: 4 }],
+    frames: [{ t: 40, h: 30, a1: fxCross(40), l1: [-45, -45, 45], anchor: 'hip', ax: 95, ay: 120 }, { t: 135, h: 140, a1: fxCross(135), l1: [-45, -45, 45], anchor: 'hip', ax: 95, ay: 120 }],
+    steps: ['Pad just below the hip bones, feet locked in.', 'Lower the torso by hinging at the hips.', 'Squeeze glutes to lift back to a straight line.', 'Stop at neutral; do not over-arch.'],
+    mistakes: ['Hyperextending at the top', 'Jerking up quickly']
+  },
+  legext: {
+    label: 'Leg extension', muscles: ['Quads'], period: 2400, hi: ['legs'],
+    props: [{ type: 'rect', x: 56, y: 146, w: 50, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 60, y1: 146, x2: 60, y2: 96, w: 8 }, { type: 'line', x1: 80, y1: 153, x2: 80, y2: FX_GROUND }, { type: 'pad', at: 'ankle', dx: 5, dy: 0, front: true }],
+    frames: [{ t: 182, a1: [20, 60], l1: [90, 5, 90], anchor: 'hip', ax: 78, ay: 140 }, { t: 182, a1: [20, 60], l1: [92, 88, 175], anchor: 'hip', ax: 78, ay: 140 }],
+    steps: ['Knees line up with the machine pivot.', 'Hold the handles and sit tall.', 'Straighten the legs fully and squeeze the quads.', 'Lower slowly.'],
+    mistakes: ['Kicking up with momentum', 'Hips lifting off the seat']
+  },
+  legcurl: {
+    label: 'Leg curl', muscles: ['Hamstrings'], period: 2400, hi: ['legs'],
+    props: [{ type: 'rect', x: 56, y: 146, w: 50, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 60, y1: 146, x2: 60, y2: 96, w: 8 }, { type: 'line', x1: 80, y1: 153, x2: 80, y2: FX_GROUND }, { type: 'pad', at: 'ankle', dx: 0, dy: 6, front: true }],
+    frames: [{ t: 182, a1: [20, 60], l1: [90, 85, 175], anchor: 'hip', ax: 78, ay: 140 }, { t: 182, a1: [20, 60], l1: [90, -20, 70], anchor: 'hip', ax: 78, ay: 140 }],
+    steps: ['Knees line up with the pivot, pad above the heels.', 'Curl the heels down and back.', 'Pause one second at full bend.', 'Return slowly to straight legs.'],
+    mistakes: ['Hips lifting', 'Letting the weight drop back']
+  },
+  lyingcurl: {
+    label: 'Lying leg curl', muscles: ['Hamstrings'], period: 2400, hi: ['legs'],
+    props: [{ type: 'rect', x: 26, y: 154, w: 140, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 40, y1: 161, x2: 40, y2: FX_GROUND }, { type: 'line', x1: 150, y1: 161, x2: 150, y2: FX_GROUND }],
+    frames: [{ t: 90, h: 95, a1: [30, 60], l1: [-90, -90, 0], anchor: 'hip', ax: 102, ay: 148 }, { t: 90, h: 95, a1: [30, 60], l1: [-90, -190, -100], anchor: 'hip', ax: 102, ay: 148 }],
+    steps: ['Lie face down, knees just off the bench edge.', 'Curl the heels toward your glutes.', 'Keep the hips pressed into the pad.', 'Lower slowly.'],
+    mistakes: ['Hips lifting off the pad', 'Swinging the weight']
+  },
+  calf: {
+    label: 'Calf raise', muscles: ['Calves'], period: 2000, hi: ['legs'],
+    frames: [{ t: 180, a1: [0, 0], a2: [-2, -2], l1: [0, 0, 90], anchor: 'ground', ax: 96 }, { t: 180, a1: [0, 0], a2: [-2, -2], l1: [0, 0, 35], anchor: 'ground', ax: 96 }],
+    steps: ['Stand on the balls of your feet.', 'Rise as high as you can.', 'Pause one second at the top.', 'Lower all the way for a full stretch.'],
+    mistakes: ['Bouncing', 'Bending the knees to cheat']
+  },
+  abduct: {
+    label: 'Hip abduction', muscles: ['Outer glutes'], period: 2400, hi: ['legs'],
+    props: [{ type: 'rect', x: 68, y: 140, w: 64, h: 8, fill: '#3f3f46' }, { type: 'line', x1: 100, y1: 148, x2: 100, y2: FX_GROUND }],
+    frames: [{ view: 'front', a1: [20, 10], l1: [12, 0], ls: [0.75, 1], anchor: 'hip', ax: 100, ay: 132 }, { view: 'front', a1: [20, 10], l1: [52, 0], ls: [0.75, 1], anchor: 'hip', ax: 100, ay: 132 }],
+    steps: ['Sit tall with the pads on the outside of your knees.', 'Push the knees outward.', 'Hold one second when fully open.', 'Return slowly.'],
+    mistakes: ['Leaning forward and back to cheat', 'Letting the weight slam back']
+  },
+  run: {
+    label: 'Running', muscles: ['Legs', 'Heart & lungs'], period: 760, mode: 'cycle', linear: true, hi: ['legs'],
+    frames: (function () {
+      var f1 = { t: 170, h: 172, a1: [-40, 40], a2: [40, 130], l1: [32, 4, 90], l2: [-28, -70, 40], anchor: 'ground', ax: 96 };
+      var f2 = { t: 170, h: 172, a1: [0, 80], a2: [0, 80], l1: [-5, -8, 90], l2: [60, -25, 70], anchor: 'ground', ax: 96 };
+      return [f1, f2, fxSwap(f1), fxSwap(f2)];
+    })(),
+    steps: ['Run tall with a slight forward lean from the ankles.', 'Land with the foot under your hips, not far in front.', 'Relaxed shoulders, arms swing front to back.', 'Hold an even pace you can repeat on every interval.'],
+    mistakes: ['Overstriding (heel far ahead)', 'Starting the first rep too fast']
+  },
+  carry: {
+    label: 'Farmers carry', muscles: ['Grip', 'Core', 'Traps'], period: 1100, mode: 'cycle', linear: true, hi: ['arms', 'torso'], props: [{ type: 'carry', front: true }],
+    frames: (function () {
+      var f1 = { t: 180, a1: [0, 0], a2: [-2, -2], l1: [22, 6, 90], l2: [-18, -22, 70], anchor: 'ground', ax: 96 };
+      var f2 = { t: 180, a1: [0, 0], a2: [-2, -2], l1: [0, 0, 90], l2: [14, -30, 85], anchor: 'ground', ax: 96 };
+      return [f1, f2, fxSwap(f1), fxSwap(f2)];
+    })(),
+    steps: ['Pick up the weights with a flat back.', 'Stand tall, shoulders down and back.', 'Walk with quick, short steps.', 'Squeeze the handles hard the whole way.'],
+    mistakes: ['Leaning to one side', 'Shoulders rounding forward']
+  },
+  skierg: {
+    label: 'SkiErg', muscles: ['Lats', 'Core', 'Triceps'], period: 1500, hi: ['arms', 'torso'], props: [{ type: 'skierg' }, { type: 'cords', x: 150, y: 6 }],
+    frames: [{ t: 178, a1: [168, 174], a2: [164, 170], l1: [0, 0, 90], ax: 88 }, { t: 118, h: 125, a1: [-10, -20], a2: [-14, -24], l1: [38, -18, 90], ax: 88 }],
+    steps: ['Stand tall with handles high and arms almost straight.', 'Drive down with the lats while hinging at the hips.', 'Finish with hands past the knees.', 'Return tall and reach high again.'],
+    mistakes: ['Only pulling with the arms', 'Squatting deep instead of hinging']
+  },
+  sledpush: {
+    label: 'Sled push', muscles: ['Quads', 'Glutes', 'Calves'], period: 1000, mode: 'cycle', hi: ['legs'], props: [{ type: 'sled', front: true }],
+    frames: (function () {
+      var f1 = { t: 118, h: 110, a1: [72, 78], a2: [70, 76], l1: [45, -8, 90], l2: [-40, -30, 70], anchor: 'ground', ax: 52 };
+      return [f1, fxSwap(f1)];
+    })(),
+    steps: ['Hands on the poles, arms locked or slightly bent.', 'Lean in low so your body forms a straight line.', 'Drive with short, powerful steps on the balls of the feet.', 'Keep pushing through the end line.'],
+    mistakes: ['Standing too upright', 'Long, slow strides']
+  },
+  sledpull: {
+    label: 'Sled pull', muscles: ['Back', 'Biceps', 'Grip', 'Legs'], period: 1100, mode: 'cycle', hi: ['arms', 'torso'], props: [{ type: 'sledpull' }],
+    frames: [{ t: 192, h: 186, a1: [85, 88], a2: [-30, 70], l1: [25, -20, 90], l2: [-12, -12, 90], ax: 64 }, { t: 192, h: 186, a1: [-30, 70], a2: [85, 88], l1: [25, -20, 90], l2: [-12, -12, 90], ax: 64 }],
+    steps: ['Athletic stance, sit back slightly.', 'Reach forward and grab the rope.', 'Pull hand over hand using your back and legs.', 'Keep the rope tight so the sled keeps moving.'],
+    mistakes: ['Pulling with arms only', 'Standing up straight']
+  },
+  rowerg: {
+    label: 'Rowing erg', muscles: ['Legs', 'Back', 'Arms'], period: 2200, mode: 'cycle', hi: ['legs', 'arms'], props: [{ type: 'rower' }],
+    frames: [
+      { t: 150, h: 155, a1: [85, 88], anchor: 'hip', ax: 108, ay: 166, ik1: { a: 70, d: 44, bend: 1, ft: 175 } },
+      { t: 200, h: 195, a1: [-40, 80], anchor: 'hip', ax: 70, ay: 166, ik1: { a: 88, d: 72, bend: 1, ft: 175 } },
+      { t: 175, h: 175, a1: [80, 86], anchor: 'hip', ax: 76, ay: 166, ik1: { a: 86, d: 68, bend: 1, ft: 175 } }
+    ],
+    steps: ['Catch: shins vertical, arms long, slight forward lean.', 'Drive with the legs first.', 'Then swing the body back and pull the handle to the ribs.', 'Return arms, body, then legs.'],
+    mistakes: ['Pulling with arms before the legs', 'Bending knees before the handle passes them']
+  },
+  burpee: {
+    label: 'Burpee broad jump', muscles: ['Full body', 'Heart & lungs'], period: 3400, mode: 'cycle', hi: ['legs', 'arms'],
+    frames: [
+      { t: 180, a1: [5, 5], l1: [0, 0, 90], anchor: 'ground', ax: 92 },
+      { t: 125, h: 130, a1: [0, 10], a2: [-4, 8], l1: [100, -30, 90], anchor: 'ground', ax: 92 },
+      { t: 110, h: 108, a1: [0, 0], l1: [-70, -70, 10], anchor: 'ground', ax: 92 },
+      { t: 100, h: 98, a1: [-55, 20], l1: [-75, -75, 10], anchor: 'ground', ax: 92 },
+      { t: 110, h: 108, a1: [0, 0], l1: [-70, -70, 10], anchor: 'ground', ax: 92 },
+      { t: 125, h: 130, a1: [0, 10], a2: [-4, 8], l1: [100, -30, 90], anchor: 'ground', ax: 92 },
+      { t: 160, h: 165, a1: [150, 160], a2: [140, 150], l1: [40, -40, 60], anchor: 'ground', ax: 92, lift: 26 },
+      { t: 150, h: 160, a1: [60, 80], l1: [70, -25, 90], anchor: 'ground', ax: 92 }
+    ],
+    steps: ['Drop down and place your hands on the floor.', 'Jump or step the feet back and lower your chest to the floor.', 'Push up and jump the feet forward to your hands.', 'Jump forward as far as you can and land softly.'],
+    mistakes: ['Not touching chest to floor', 'Landing with stiff legs']
+  },
+  walk: {
+    label: 'Walking', muscles: ['Legs', 'Heart & lungs'], period: 1200, mode: 'cycle', linear: true, hi: ['legs'],
+    frames: (function () {
+      var f1 = { t: 178, a1: [-14, -6], a2: [14, 20], l1: [22, 6, 90], l2: [-18, -22, 70], anchor: 'ground', ax: 96 };
+      var f2 = { t: 178, a1: [0, 2], a2: [0, 2], l1: [0, 0, 90], l2: [14, -30, 85], anchor: 'ground', ax: 96 };
+      return [f1, f2, fxSwap(f1), fxSwap(f2)];
+    })(),
+    steps: ['Walk tall at a pace where you can still talk.', 'Swing the arms naturally.', 'On a treadmill, use incline instead of holding the rails.', 'Breathe steadily through the nose if you can.'],
+    mistakes: ['Holding the handrails', 'Going so hard you cannot speak']
+  },
+  generic: {
+    label: 'Movement', muscles: ['Full body'], period: 3200, hi: [],
+    frames: [{ view: 'front', a1: [12, 14], l1: [4, 0], ax: 100 }, { view: 'front', a1: [160, 170], l1: [4, 0], ax: 100 }],
+    steps: ['Set up in a stable, comfortable position.', 'Move slowly through a pain-free range.', 'Keep breathing; do not hold your breath.', 'Stop 1-3 reps before form breaks.'],
+    mistakes: ['Rushing the reps', 'Pushing through sharp pain']
+  }
+};
+
+var FX_RULES = [
+  [/wall ?ball/, 'wallball'], [/thruster/, 'thruster'], [/burpee/, 'burpee'], [/ski ?erg/, 'skierg'],
+  [/sled push|sled sprint/, 'sledpush'], [/sled pull|rope pull/, 'sledpull'], [/rowing|row(ing)? ?erg|rower|concept/, 'rowerg'],
+  [/farmer|carry/, 'carry'], [/sandbag/, 'sandbaglunge'], [/calf/, 'calf'],
+  [/glute kickback|donkey kick|fire hydrant|clamshell|nordic|external rotation|woodchop|wall sit/, 'generic'],
+  [/walk(?!ing lunge)|treadmill|stair/, 'walk'], [/\brun\b|jog|sprint|interval run/, 'run'],
+  [/leg press/, 'legpress'], [/back extension|hyperextension|superman|45 bench/, 'backext'],
+  [/lunge|split squat|step.?up/, 'lunge'], [/(barbell|smith).*squat|back squat/, 'squatbb'],
+  [/squat|sit to stand/, 'squat'], [/hip thrust|bridge/, 'bridge'],
+  [/romanian|rdl|good morning|hinge|swing|stiff|pull.?through/, 'hinge'], [/deadlift/, 'deadlift'],
+  [/leg extension/, 'legext'], [/(lying|prone).*(leg|hamstring) curl|(leg|hamstring) curl.*(lying|prone)/, 'lyingcurl'], [/leg curl|hamstring curl/, 'legcurl'],
+  [/abduct/, 'abduct'], [/push.?up|press.?up/, 'pushup'],
+  [/face ?pull|rear delt|reverse (pec )?(fly|deck)|pull.?apart/, 'facepull'],
+  [/fly|flye|crossover|pec deck/, 'fly'], [/lateral|side raise|upright/, 'lateral'],
+  [/pull.?up|chin.?up/, 'pullup'], [/pulldown|pull down|pull-down/, 'pulldown'],
+  [/overhead.*(tricep|extension)|skull|french press/, 'ohtri'], [/tricep|pushdown|kickback|dip/, 'pushdown'],
+  [/curl|bicep/, 'curl'],
+  [/leg raise|knee raise|toes to bar/, 'legraise'], [/crunch|sit.?up|ab wheel|ab roll|rollout/, 'crunch'],
+  [/plank|dead ?bug|bird dog|hollow|pallof|side bridge/, 'plank'],
+  [/row/, 'ROW'],
+  [/bench|chest press|floor.*press|incline.*press|decline.*press|flat.*press|close.?grip smith|chest/, 'bench'],
+  [/shoulder press|overhead press|\bohp\b|military|arnold|landmine|pike|press/, 'ohpress']
+];
+
+function fxMoveKey(name) {
+  var n = String(name || '').toLowerCase();
+  for (var i = 0; i < FX_RULES.length; i++) {
+    if (FX_RULES[i][0].test(n)) {
+      var key = FX_RULES[i][1];
+      if (key === 'ROW') key = /bent|dumbbell|\bdb\b|barbell|t-bar|pendlay|single.?arm|one.?arm|renegade|inverted|kroc/.test(n) ? 'bentrow' : 'seatedrow';
+      return key;
+    }
+  }
+  return 'generic';
+}
+
+/* Pattern with equipment tweaks derived from the exercise name. */
+function fxMoveFor(name) {
+  var key = fxMoveKey(name), base = FX_MOVES[key];
+  var n = String(name || '').toLowerCase();
+  if (!base.equipFromName) return { key: key, pat: base };
+  var props = (base.props || []).filter(function (p) { return ['bb', 'db', 'db1', 'kb'].indexOf(p.type) < 0; });
+  var equip = /barbell|\bbb\b|smith/.test(n) ? 'bb' : /dumbbell|\bdb\b/.test(n) ? 'db' : /kettlebell|\bkb\b/.test(n) ? 'kb' : (/machine|cable|band|push.?up/.test(n) ? null : (base.props || []).filter(function (p) { return ['bb', 'db', 'kb'].indexOf(p.type) >= 0; }).map(function (p) { return p.type; })[0]);
+  if (equip) props.push({ type: equip, front: true });
+  return { key: key, pat: Object.assign({}, base, { props: props }) };
+}
+
+/* ---------- Animation players ---------- */
+var FX_PLAYERS = [];
+var FX_REDUCED = false;
+function fxSvgShell(inner, cls) { return '<svg class="' + (cls || '') + '" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img">' + inner + '</svg>'; }
+function fxStaticSvg(name, phase) { var m = fxMoveFor(name); return fxSvgShell(fxSceneSvg(m.pat, phase == null ? 0.3 : phase)); }
+
+function fxMount(container, name, opts) {
+  opts = opts || {};
+  var m = fxMoveFor(name);
+  container.innerHTML = fxSvgShell('<g></g>');
+  var g = container.querySelector('g');
+  var player = { el: container, g: g, pat: m.pat, key: m.key, playing: !FX_REDUCED || opts.autoplay, speed: 1, t0: performance.now(), phase: 0, last: 0 };
+  g.innerHTML = fxSceneSvg(m.pat, 0.25);
+  FX_PLAYERS.push(player);
+  fxTick();
+  return player;
+}
+function fxUnmountWithin(root) {
+  FX_PLAYERS = FX_PLAYERS.filter(function (p) { return !(root.contains(p.el)) && document.body.contains(p.el); });
+}
+var fxRaf = null;
+function fxTick() {
+  if (fxRaf) return;
+  var loop = function (now) {
+    FX_PLAYERS = FX_PLAYERS.filter(function (p) { return document.body.contains(p.el); });
+    if (!FX_PLAYERS.length) { fxRaf = null; return; }
+    FX_PLAYERS.forEach(function (p) {
+      if (!p.playing) return;
+      var dt = now - (p.lastNow || now); p.lastNow = now;
+      p.phase = (p.phase + dt * p.speed / p.pat.period) % 1;
+      if (now - p.last < 30) return;
+      p.last = now;
+      p.g.innerHTML = fxSceneSvg(p.pat, p.phase);
+    });
+    fxRaf = requestAnimationFrame(loop);
+  };
+  fxRaf = requestAnimationFrame(loop);
+}
+
+/* ---------- Exercise lookup helpers ---------- */
+function fxFindExercise(key) {
+  var data = getData();
+  var workouts = getUserWorkouts(data);
+  for (var i = 0; i < workouts.length; i++) {
+    var w = workouts[i];
+    for (var j = 0; j < w.exercises.length; j++) {
+      if (w.id + '_' + j === key) {
+        var ex = w.exercises[j];
+        var rot = getActiveVariant(key, data);
+        var name = rot && rot.variant ? rot.variant.name : ex.name;
+        var ss = rot && rot.variant ? (rot.variant.ss || '') : (ex.ss || '');
+        var note = (rot && rot.variant && rot.variant.name !== ex.name ? rot.variant.note : ex.note) || lookupExerciseCue(name) || '';
+        return { w: w, ex: ex, idx: j, name: name, ss: ss, note: note };
+      }
+    }
+  }
+  return null;
+}
+
+/* ---------- Demo sheet ---------- */
+function fxEnsureOverlay(id) {
+  var el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = id; el.className = 'fx-overlay';
+    el.addEventListener('click', function (e) { if (e.target === el) fxCloseOverlay(id); });
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function fxCloseOverlay(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('open');
+  el.innerHTML = '';
+}
+
+function openExerciseDemo(keyOrName, altName) {
+  var info = fxFindExercise(keyOrName);
+  var name = altName || (info ? info.name : keyOrName);
+  var m = fxMoveFor(name);
+  var pat = m.pat;
+  var rirTxt = info && info.ex.rir && info.ex.rir !== '-' ? (/\d/.test(String(info.ex.rir)) ? ' · RIR ' + info.ex.rir : ' · ' + info.ex.rir + ' effort') : '';
+  var meta = info ? (info.ex.sets + ' sets · ' + info.ex.reps + rirTxt) : '';
+  var cue = info && !altName ? info.note : (lookupExerciseCue(name) || '');
+  var ov = fxEnsureOverlay('fxDemoOverlay');
+  var html = '<div class="fx-sheet" role="dialog" aria-modal="true" aria-label="How to do ' + esc(name) + '">';
+  html += '<div class="fx-grabber"></div><div class="fx-sheet-head"><div><h3>' + esc(name) + '</h3>';
+  html += '<div class="fx-sub">' + esc(pat.label) + ' pattern' + (meta ? ' · ' + esc(meta) : '') + '</div></div>';
+  html += '<button class="fx-x" aria-label="Close" onclick="fxCloseOverlay(\'fxDemoOverlay\')">&times;</button></div>';
+  if (info && info.ss && !altName) {
+    html += '<div class="fx-chips"><button class="fx-chip muscle" onclick="openExerciseDemo(\'' + esc(keyOrName) + '\')">A · ' + esc(info.name) + '</button>';
+    html += '<button class="fx-chip" onclick="openExerciseDemo(\'' + esc(keyOrName) + '\', \'' + esc(info.ss).replace(/'/g, '&#39;') + '\')">B · ' + esc(info.ss) + '</button></div>';
+  }
+  html += '<div class="fx-stage"><span class="fx-stage-tag">' + (pat.hold ? 'Hold position' : 'Demo · loop') + '</span><div id="fxDemoStage"></div>';
+  html += '<div class="fx-stage-ctrl"><button id="fxSlowBtn" onclick="fxToggleSlow()">0.5×</button><button id="fxPlayBtn" class="on" onclick="fxTogglePlay()">Pause</button></div></div>';
+  html += '<div class="fx-chips">' + pat.muscles.map(function (x) { return '<span class="fx-chip muscle">' + esc(x) + '</span>'; }).join('') + '</div>';
+  html += '<div class="fx-sec-title">How to do it</div><ol class="fx-steps">' + pat.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+  if (cue) html += '<div class="fx-sec-title">Coach cue</div><div class="fx-cue">' + esc(cue) + '</div>';
+  html += '<div class="fx-sec-title">Avoid</div><ul class="fx-avoid">' + pat.mistakes.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
+  html += '<div class="fx-p-tip" style="margin-top:12px;color:var(--text-muted);font-size:0.72rem;">The figure shows the general movement pattern. Machine and equipment details vary; adjust to your setup and stop if anything hurts.</div>';
+  html += '</div>';
+  ov.innerHTML = html;
+  ov.classList.add('open');
+  fxDemoPlayer = fxMount(document.getElementById('fxDemoStage'), name, { autoplay: true });
+  fxDemoPlayer.playing = true;
+  fxTick();
+}
+var fxDemoPlayer = null;
+function fxTogglePlay() {
+  if (!fxDemoPlayer) return;
+  fxDemoPlayer.playing = !fxDemoPlayer.playing; fxDemoPlayer.lastNow = null;
+  var b = document.getElementById('fxPlayBtn');
+  if (b) { b.textContent = fxDemoPlayer.playing ? 'Pause' : 'Play'; b.classList.toggle('on', fxDemoPlayer.playing); }
+  fxTick();
+}
+function fxToggleSlow() {
+  if (!fxDemoPlayer) return;
+  fxDemoPlayer.speed = fxDemoPlayer.speed === 1 ? 0.5 : 1;
+  var b = document.getElementById('fxSlowBtn');
+  if (b) b.classList.toggle('on', fxDemoPlayer.speed !== 1);
+}
+
+/* ---------- Plan picker ---------- */
+function fxPlanCardsHtml(activeId, handler) {
+  return '<div class="fx-plan-grid">' + Object.keys(PLAN_TYPES).map(function (id) {
+    var p = PLAN_TYPES[id];
+    return '<button type="button" class="fx-plan-card ' + id + (id === activeId ? ' active' : '') + '" data-plan="' + id + '" onclick="' + handler + '(\'' + id + '\')">' +
+      '<div class="fx-plan-icon">' + fxSvgShell(fxSceneSvg(FX_MOVES[p.demo], 0.55, { noGround: false })) + '</div>' +
+      '<div><div class="fx-plan-name">' + esc(p.name) + '<span class="fx-plan-tag">' + esc(p.tag) + '</span></div>' +
+      '<div class="fx-plan-desc">' + esc(p.desc) + '</div><div class="fx-plan-meta">' + esc(p.meta) + '</div></div></button>';
+  }).join('') + '</div>';
+}
+
+function openPlanPicker() {
+  var data = getData();
+  var cur = getCurrentPlanId(data);
+  var ov = fxEnsureOverlay('fxPlanOverlay');
+  var html = '<div class="fx-sheet" role="dialog" aria-modal="true" aria-label="Choose your plan"><div class="fx-grabber"></div>';
+  html += '<div class="fx-sheet-head"><div><h3>Choose your plan</h3><div class="fx-sub">Switching keeps your logged weights and body stats. This week\'s checkmarks start fresh.</div></div>';
+  html += '<button class="fx-x" aria-label="Close" onclick="fxCloseOverlay(\'fxPlanOverlay\')">&times;</button></div>';
+  html += fxPlanCardsHtml(cur, 'applyPlanChoice');
+  if (data.program && data.program.coachAssigned) html += '<div class="fx-p-tip">Your coach assigned your current program. Switching replaces it on this account.</div>';
+  html += '</div>';
+  ov.innerHTML = html;
+  ov.classList.add('open');
+}
+
+function fxDefaultIntake(data) {
+  var stats = data.stats || {};
+  return {
+    gender: data.protocolGender || 'male', age: 30, height: 170, weight: Number(stats.weight) || 70, bf: Number(stats.bf) || 0,
+    goal: 'recomp', location: data.trainingLocation || 'gym', gym: data.trainingLocation || 'gym', frequency: 4, time: 'morning',
+    joints: {}, medical: {}, experience: 'intermediate', duration: 60, focus: 'balanced',
+    equipmentDetail: (data.trainingLocation === 'home') ? 'home_db_bands' : 'gym_standard', activityLevel: 'light', notes: '', aspirations: ''
+  };
+}
+
+function applyPlanChoice(planId) {
+  if (!PLAN_TYPES[planId]) return;
+  var data = getData();
+  var cur = getCurrentPlanId(data);
+  if (cur === planId && data.program && data.program.planType) { fxCloseOverlay('fxPlanOverlay'); return; }
+  var intake = Object.assign({}, (data.program && data.program.intake) || fxDefaultIntake(data));
+  intake.plan = planId;
+  intake.location = data.trainingLocation || intake.location || 'gym';
+  intake.gym = intake.location;
+  if (planId === 'normal' && intake.experience === 'beginner') intake.experience = 'intermediate';
+  var program;
+  try { program = buildPlanProgram(intake); } catch (e) { showToast('Could not build plan: ' + (e.message || e), true); return; }
+  data.program = program;
+  data.checks = {};
+  data.onboarded = true;
+  saveData(data);
+  fxCloseOverlay('fxPlanOverlay');
+  bootApp();
+  showToast(PLAN_TYPES[planId].name + ' plan ready ✓');
+}
+
+/* ---------- Onboarding plan selection ---------- */
+function fxSetOnboardPlan(planId) {
+  if (!PLAN_TYPES[planId] || typeof onboardIntake === 'undefined') return;
+  onboardIntake.plan = planId;
+  if (planId === 'beginner' && typeof setOnboardExperience === 'function') setOnboardExperience('beginner');
+  if (planId !== 'beginner' && onboardIntake.experience === 'beginner' && typeof setOnboardExperience === 'function') setOnboardExperience('intermediate');
+  var box = document.getElementById('fxOnboardPlan');
+  if (box) box.querySelectorAll('.fx-plan-card').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-plan') === planId); });
+  var gen = document.getElementById('btnSubmitOnboard');
+  if (gen) gen.style.display = planId === 'normal' ? '' : 'none';
+}
+
+function fxQuickStart() {
+  var age = parseInt((document.getElementById('onboardAge') || {}).value || '', 10);
+  var height = parseFloat((document.getElementById('onboardHeight') || {}).value || '');
+  var weight = parseFloat((document.getElementById('onboardWeight') || {}).value || '');
+  if (!(age >= 15 && age <= 85 && height >= 120 && height <= 230 && weight >= 35 && weight <= 250)) {
+    var err = document.getElementById('onboardError1');
+    var msg = 'Enter your age (15-85), height (120-230 cm) and weight (35-250 kg) first.';
+    if (err) { err.textContent = msg; err.style.display = 'block'; } else showToast(msg, true);
+    return;
+  }
+  submitOnboardingAssessment(true);
+}
+
+function fxInjectOnboarding() {
+  var step1 = document.getElementById('onboardStep1');
+  if (!step1 || document.getElementById('fxOnboardPlan')) return;
+  if (typeof onboardIntake !== 'undefined' && !onboardIntake.plan) onboardIntake.plan = 'normal';
+  var wrap = document.createElement('div');
+  wrap.id = 'fxOnboardPlan'; wrap.className = 'fx-onboard-plan';
+  wrap.innerHTML = '<label>Choose your plan</label>' + fxPlanCardsHtml((typeof onboardIntake !== 'undefined' && onboardIntake.plan) || 'normal', 'fxSetOnboardPlan');
+  step1.insertBefore(wrap, step1.firstChild);
+  var actions = step1.querySelector('.wizard-actions');
+  if (actions && !document.getElementById('fxQuickBtn')) {
+    var q = document.createElement('button');
+    q.type = 'button'; q.id = 'fxQuickBtn'; q.className = 'fx-btn-start fx-quick';
+    q.innerHTML = '&#9889; Create my plan now';
+    q.title = 'Skip the detailed questions and use sensible defaults. You can change your plan later.';
+    q.onclick = fxQuickStart;
+    actions.parentNode.insertBefore(q, actions.nextSibling);
+    var hint = document.createElement('div');
+    hint.className = 'fx-p-tip'; hint.style.textAlign = 'center'; hint.style.fontSize = '0.72rem';
+    hint.textContent = 'Or tap Next to fine-tune goal, schedule, equipment and health screening.';
+    q.parentNode.insertBefore(hint, q.nextSibling);
+  }
+}
+
+/* ---------- Today hero + tracker enhancements ---------- */
+function fxEstimateMinutes(w) {
+  var sec = 0;
+  w.exercises.forEach(function (ex) {
+    var sets = Number(ex.sets) || 1;
+    var rest = fxRestFor(ex, w);
+    var work = /km|min/.test(String(ex.reps)) ? 300 : /m\b|steps/.test(String(ex.reps)) ? 60 : 40;
+    if (/10 min/.test(String(ex.reps))) work = 600;
+    sec += sets * (work + rest) * (ex.superset || ex.ss ? 1.6 : 1);
+  });
+  return Math.max(10, Math.round(sec / 60 / 5) * 5);
+}
+function fxRestFor(ex, w) {
+  var v = Number(ex.restSec || ex.restSeconds);
+  if (v > 0) return v;
+  var type = typeof getExerciseType === 'function' ? getExerciseType(ex) : ex.type;
+  return type === 'compound' ? 120 : 75;
+}
+
+function fxNextWorkout(data, workouts) {
+  var today = getTodayInfo();
+  var order = workouts.slice();
+  var idx = order.findIndex(function (w) { return w.id === today.workoutId; });
+  for (var i = 0; i < order.length; i++) {
+    var w = order[(Math.max(0, idx) + i) % order.length];
+    var done = w.exercises.every(function (ex, j) { return exerciseChecked(data, w.id + '_' + j, ex); });
+    if (!done) return w;
+  }
+  return null;
+}
+
+function renderTodayHero() {
+  var host = document.getElementById('fxTodayHero');
+  var tracker = document.getElementById('contentTracker');
+  if (!tracker) return;
+  if (!host) {
+    host = document.createElement('section');
+    host.id = 'fxTodayHero';
+    tracker.insertBefore(host, tracker.firstChild);
+  }
+  var data = getData();
+  var workouts = getUserWorkouts(data);
+  if (!workouts.length) { host.innerHTML = ''; return; }
+  var today = getTodayInfo();
+  var plan = PLAN_TYPES[getCurrentPlanId(data)];
+  var planChip = '<button class="fx-plan-chip" onclick="openPlanPicker()" title="Change plan">' + esc(plan.name) + ' plan &#9662;</button>';
+  var tw = workouts.filter(function (w) { return w.id === today.workoutId; })[0];
+  var next = fxNextWorkout(data, workouts);
+  var target = tw || next;
+  var html = '';
+  if (!next) {
+    html += '<div class="fx-hero done"><div class="fx-hero-top"><span class="fx-eyebrow">Week complete</span>' + planChip + '</div>';
+    html += '<h2>Every session done 🎉</h2><div class="fx-hero-sub">Great work. Rest, eat well, and tap “Complete Week” to log it and start the next one.</div>';
+    html += '<div class="fx-hero-actions"><button class="fx-btn-start" onclick="completeWeek()">Complete week</button></div></div>';
+    host.innerHTML = html; return;
+  }
+  var todayDone = tw && tw.exercises.every(function (ex, j) { return exerciseChecked(data, tw.id + '_' + j, ex); });
+  if (tw && todayDone) target = next;
+  var isRest = !tw || todayDone;
+  var doneCount = target.exercises.filter(function (ex, j) { return exerciseChecked(data, target.id + '_' + j, ex); }).length;
+  var totalSets = target.exercises.reduce(function (a, ex) { return a + (Number(ex.sets) || 1); }, 0);
+  html += '<div class="fx-hero' + (isRest ? ' rest' : '') + '"><div class="fx-hero-top"><span class="fx-eyebrow">' +
+    (isRest ? (todayDone ? 'Today’s session done · Up next' : 'Rest day · Up next') : 'Today · ' + esc(today.dayName)) + '</span>' + planChip + '</div>';
+  html += '<h2>' + esc(target.name) + '</h2><div class="fx-hero-sub">' + esc(target.subtitle || '') + (isRest ? ' · scheduled ' + esc(target.day || target.dayId || '') : '') + '</div>';
+  html += '<div class="fx-hero-stats"><div class="fx-stat"><b>' + target.exercises.length + '</b><span>Exercises</span></div><div class="fx-stat"><b>' + totalSets + '</b><span>Sets</span></div><div class="fx-stat"><b>~' + fxEstimateMinutes(target) + '</b><span>Minutes</span></div>' +
+    (doneCount ? '<div class="fx-stat"><b>' + doneCount + '/' + target.exercises.length + '</b><span>Done</span></div>' : '') + '</div>';
+  html += '<div class="fx-preview-row">' + target.exercises.map(function (ex, j) {
+    var info = fxFindExercise(target.id + '_' + j);
+    var nm = info ? info.name : ex.name;
+    return '<button type="button" class="fx-preview" onclick="openExerciseDemo(\'' + target.id + '_' + j + '\')" title="How to: ' + esc(nm) + '">' + fxStaticSvg(nm, 0.5) + esc(nm.length > 26 ? nm.slice(0, 24) + '…' : nm) + '</button>';
+  }).join('') + '</div>';
+  html += '<div class="fx-hero-actions"><button class="fx-btn-start" onclick="startWorkoutSession(\'' + target.id + '\')">&#9654; ' + (doneCount ? 'Continue workout' : (isRest ? 'Train anyway' : 'Start workout')) + '</button>';
+  if (isRest) html += '<button class="fx-btn-ghost" onclick="switchTab(\'warmup\')">Mobility &amp; recovery</button>';
+  html += '</div>';
+  if (isRest && !todayDone) html += '<div class="fx-p-tip">Rest days build fitness too: an easy walk, mobility work or light cardio is perfect.</div>';
+  html += '</div>';
+  host.innerHTML = html;
+}
+
+function fxEnhanceTracker() {
+  try {
+    renderTodayHero();
+    var sw = document.getElementById('locationSwitcher');
+    if (sw && !document.getElementById('fxChangePlanBtn')) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'fxChangePlanBtn'; b.className = 'btn btn-sm fx-change-plan';
+      b.onclick = openPlanPicker;
+      sw.parentNode.insertBefore(b, sw);
+    }
+    var cb = document.getElementById('fxChangePlanBtn');
+    if (cb) cb.textContent = PLAN_TYPES[getCurrentPlanId(getData())].name + ' plan ▾';
+  } catch (e) { /* enhancements must never break the core tracker */ }
+}
+
+/* ---------- Guided workout session ---------- */
+var FX_SESSION = null;
+var fxAudio = null;
+
+function fxBeep(freq, dur) {
+  try {
+    if (!fxAudio) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; fxAudio = new AC(); }
+    var o = fxAudio.createOscillator(), g = fxAudio.createGain();
+    o.frequency.value = freq || 880; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, fxAudio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, fxAudio.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, fxAudio.currentTime + (dur || 0.18));
+    o.connect(g); g.connect(fxAudio.destination); o.start(); o.stop(fxAudio.currentTime + (dur || 0.18) + 0.02);
+  } catch (e) { /* audio is optional */ }
+}
+
+function startWorkoutSession(wid) {
+  var data = getData();
+  var w = getUserWorkouts(data).filter(function (x) { return x.id === wid; })[0];
+  if (!w) return;
+  var items = w.exercises.map(function (ex, j) {
+    var info = fxFindExercise(wid + '_' + j) || { name: ex.name, ss: ex.ss || '', note: ex.note || '' };
+    return { key: wid + '_' + j, ex: ex, name: info.name, ss: info.ss, note: info.note, sets: Math.max(1, Number(ex.sets) || 1), done: 0 };
+  });
+  var first = items.findIndex(function (it) { return !exerciseChecked(data, it.key, it.ex); });
+  items.forEach(function (it) { if (exerciseChecked(data, it.key, it.ex)) it.done = it.sets; });
+  FX_SESSION = { w: w, items: items, idx: first < 0 ? 0 : first, phase: 'work', start: Date.now(), restEnd: 0, restTotal: 0, timer: null, setsLogged: 0 };
+  fxBeep(660, 0.05);
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { FX_SESSION && (FX_SESSION.lock = l); }).catch(function () {}); } catch (e) {}
+  var el = document.getElementById('fxPlayer');
+  if (!el) { el = document.createElement('div'); el.id = 'fxPlayer'; el.className = 'fx-player'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  el.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  FX_SESSION.timer = setInterval(fxSessionTick, 250);
+  renderSession();
+}
+
+function fxFmt(sec) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+
+function fxSessionTick() {
+  var S = FX_SESSION; if (!S) return;
+  var el = document.getElementById('fxElapsed'); if (el) el.textContent = fxFmt((Date.now() - S.start) / 1000);
+  if (S.phase === 'rest') {
+    var left = (S.restEnd - Date.now()) / 1000;
+    var num = document.getElementById('fxRestNum'); if (num) num.textContent = fxFmt(left);
+    var ring = document.getElementById('fxRestRing');
+    if (ring) { var c = 2 * Math.PI * 100; ring.setAttribute('stroke-dashoffset', String(c * (1 - Math.max(0, left) / S.restTotal))); }
+    if (left <= 3.2 && left > 0 && !S['beep' + Math.ceil(left)]) { S['beep' + Math.ceil(left)] = true; fxBeep(660, 0.08); }
+    if (left <= 0) { fxBeep(990, 0.35); try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch (e) {} fxEndRest(); }
+  }
+}
+
+function fxCurrent() { var S = FX_SESSION; return S ? S.items[S.idx] : null; }
+
+function renderSession() {
+  var S = FX_SESSION, el = document.getElementById('fxPlayer');
+  if (!S || !el) return;
+  fxUnmountWithin(el);
+  var it = fxCurrent();
+  var bar = '<div class="fx-p-bar">' + S.items.map(function (x, i) { return '<i class="' + (x.done >= x.sets ? 'done' : (i === S.idx ? 'cur' : '')) + '"></i>'; }).join('') + '</div>';
+  var top = '<div class="fx-p-top"><button class="fx-x" aria-label="End workout" onclick="fxConfirmExit()">&times;</button><div class="fx-p-title"><b>' + esc(S.w.name) + '</b><span><span id="fxElapsed">' + fxFmt((Date.now() - S.start) / 1000) + '</span> · exercise ' + (S.idx + 1) + '/' + S.items.length + '</span></div>' +
+    '<button class="fx-btn-ghost" style="min-height:36px;padding:6px 12px;font-size:0.78rem;" onclick="openExerciseDemo(\'' + it.key + '\')">Form tips</button></div>';
+  var body = '', foot = '';
+  if (S.phase === 'done') {
+    var mins = Math.max(1, Math.round((Date.now() - S.start) / 60000));
+    var exDone = S.items.filter(function (x) { return x.done >= x.sets; }).length;
+    body = '<div class="fx-done"><div class="medal">🏆</div><h2>Workout complete!</h2><div class="fx-hero-sub">' + esc(S.w.name) + ' is logged in your tracker.</div>' +
+      '<div class="fx-done-stats"><div><b>' + mins + '</b><span>Minutes</span></div><div><b>' + S.setsLogged + '</b><span>Sets</span></div><div><b>' + exDone + '/' + S.items.length + '</b><span>Exercises</span></div></div>' +
+      '<div class="fx-p-tip">Next: cool down for a few minutes and get a protein-rich meal in the next couple of hours.</div></div>';
+    foot = '<button class="fx-btn-start" onclick="fxCloseSession()">Finish</button>';
+    el.innerHTML = top.replace(/<button class="fx-btn-ghost"[\s\S]*?Form tips<\/button>/, '') + bar + '<div class="fx-p-body">' + body + '</div><div class="fx-p-foot">' + foot + '</div>';
+    return;
+  }
+  if (S.phase === 'rest') {
+    var nx = S.restNext;
+    body = '<div class="fx-rest"><div class="fx-eyebrow" style="margin-bottom:12px;">Rest</div><div class="fx-ring"><svg viewBox="0 0 230 230"><circle cx="115" cy="115" r="100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12"/>' +
+      '<circle id="fxRestRing" cx="115" cy="115" r="100" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (2 * Math.PI * 100).toFixed(1) + '" stroke-dashoffset="0"/></svg>' +
+      '<div class="num"><b id="fxRestNum">' + fxFmt((S.restEnd - Date.now()) / 1000) + '</b><span>Breathe · recover</span></div></div>' +
+      '<div class="fx-rest-adj"><button onclick="fxAdjustRest(-15)">−15s</button><button onclick="fxAdjustRest(15)">+15s</button></div>';
+    if (nx) body += '<div class="fx-next"><div id="fxNextThumb"></div><div><small>Up next</small><b>' + esc(nx.label) + '</b><div style="color:var(--text-muted);font-size:0.78rem;">' + esc(nx.sub) + '</div></div></div>';
+    body += '</div>';
+    foot = '<button class="fx-btn-start" onclick="fxEndRest()">Skip rest &rarr;</button>';
+    el.innerHTML = top + bar + '<div class="fx-p-body">' + body + '</div><div class="fx-p-foot">' + foot + '</div>';
+    if (nx) { var th = document.getElementById('fxNextThumb'); if (th) { th.innerHTML = fxStaticSvg(nx.name, 0.5); } }
+    return;
+  }
+  var ex = it.ex, setNo = Math.min(it.done + 1, it.sets);
+  var data = getData();
+  var load = getDisplayedActualLoad(data, it.key, ex);
+  var isSs = !!(ex.superset || it.ss);
+  var title = isSs ? esc(it.name) + ' <span style="color:var(--text-muted);font-weight:500;">+</span> ' + esc(it.ss) : esc(it.name);
+  body = '<div class="fx-p-stage" id="fxPlayerStage"></div>';
+  body += '<div class="fx-p-name">' + title + '</div>';
+  body += '<div class="fx-p-target"><span class="fx-chip big">Set ' + setNo + ' of ' + it.sets + '</span><span class="fx-chip big">' + esc(ex.reps) + (/[a-z]/i.test(String(ex.reps)) ? '' : ' reps') + '</span>';
+  if (ex.rir && ex.rir !== '-' && !/race|hard/i.test(ex.rir)) body += '<span class="fx-chip" title="Reps in reserve: stop when you could still do this many more reps">' + esc(ex.rir) + ' reps in reserve</span>';
+  else if (ex.rir && /race|hard/i.test(ex.rir)) body += '<span class="fx-chip">Effort: ' + esc(ex.rir) + '</span>';
+  if (ex.load) body += '<span class="fx-chip">' + esc(ex.load) + '</span>';
+  body += '</div>';
+  body += '<div class="fx-sets">' + Array.apply(null, Array(it.sets)).map(function (_, i) { return '<i class="' + (i < it.done ? 'done' : (i === it.done ? 'cur' : '')) + '">' + (i < it.done ? '✓' : (i + 1)) + '</i>'; }).join('') + '</div>';
+  if (!/km|min|\bm\b|steps/.test(String(ex.reps)) || /sled|carry|sandbag|wall/i.test(it.name)) {
+    var parts = String(load || '').split('/');
+    if (isSs) {
+      body += fxLoadRow('A · ' + it.name, (parts[0] || '').trim(), 0) + fxLoadRow('B · ' + it.ss, (parts[1] || '').trim(), 1);
+    } else {
+      body += fxLoadRow('Weight used', (load || '').trim(), -1);
+    }
+  }
+  if (it.note) body += '<div class="fx-p-tip">💡 ' + esc(it.note) + '</div>';
+  foot = '<button class="fx-btn-ghost" onclick="fxPrevExercise()" aria-label="Previous exercise"' + (S.idx === 0 ? ' disabled style="opacity:.4"' : '') + '>&larr;</button>' +
+    '<button class="fx-btn-start" onclick="fxCompleteSet()">&#10003; Complete set ' + setNo + '</button>' +
+    '<button class="fx-btn-ghost" onclick="fxSkipExercise()" aria-label="Skip exercise">Skip</button>';
+  el.innerHTML = top + bar + '<div class="fx-p-body">' + body + '</div><div class="fx-p-foot">' + foot + '</div>';
+  var p = fxMount(document.getElementById('fxPlayerStage'), it.name, { autoplay: true });
+  p.playing = true; fxTick();
+}
+
+function fxLoadRow(label, val, idx) {
+  return '<div class="fx-load"><label><b>' + esc(label) + '</b>kg · saved to tracker</label>' +
+    '<button onclick="fxBumpLoad(' + idx + ', -2.5)" aria-label="Decrease 2.5 kg">−</button>' +
+    '<input id="fxLoad' + idx + '" type="text" inputmode="decimal" placeholder="0" value="' + esc(val) + '" onchange="fxSaveLoad(' + idx + ', this.value)">' +
+    '<button onclick="fxBumpLoad(' + idx + ', 2.5)" aria-label="Increase 2.5 kg">+</button></div>';
+}
+function fxSaveLoad(idx, v) {
+  var it = fxCurrent(); if (!it) return;
+  v = String(v).replace(',', '.').trim();
+  if (idx < 0) updateLoad(it.key, v); else updateSupersetLoad(it.key, idx, v);
+}
+function fxBumpLoad(idx, delta) {
+  var inp = document.getElementById('fxLoad' + idx); if (!inp) return;
+  var cur = parseFloat(String(inp.value).replace(',', '.')) || 0;
+  var nv = Math.max(0, Math.round((cur + delta) * 10) / 10);
+  inp.value = nv ? String(nv) : '';
+  fxSaveLoad(idx, inp.value);
+}
+
+function fxCompleteSet() {
+  var S = FX_SESSION, it = fxCurrent(); if (!S || !it) return;
+  ['0', '1', '-1'].forEach(function (i) { var inp = document.getElementById('fxLoad' + i); if (inp && inp.value !== inp.defaultValue) fxSaveLoad(Number(i), inp.value); });
+  it.done = Math.min(it.sets, it.done + 1);
+  S.setsLogged++;
+  fxBeep(880, 0.08);
+  var finishedExercise = it.done >= it.sets;
+  if (finishedExercise) fxMarkDone(it);
+  var nextIdx = finishedExercise ? fxNextOpenIndex(S.idx) : S.idx;
+  if (nextIdx < 0) { S.phase = 'done'; fxBeep(1175, 0.4); renderSession(); return; }
+  var nit = S.items[nextIdx];
+  S.restTotal = fxRestFor(it.ex, S.w);
+  S.restEnd = Date.now() + S.restTotal * 1000;
+  for (var b = 1; b <= 3; b++) delete S['beep' + b];
+  S.restNext = { name: nit.name, label: nit.name + (nit.ss ? ' + ' + nit.ss : ''), sub: 'Set ' + (nit.done + 1) + ' of ' + nit.sets + ' · ' + nit.ex.reps + (/[a-z]/i.test(String(nit.ex.reps)) ? '' : ' reps') };
+  S.pendingIdx = nextIdx;
+  S.phase = 'rest';
+  renderSession();
+}
+function fxNextOpenIndex(from) {
+  var S = FX_SESSION;
+  for (var i = 1; i <= S.items.length; i++) { var j = (from + i) % S.items.length; if (S.items[j].done < S.items[j].sets) return j; }
+  return -1;
+}
+function fxMarkDone(it) {
+  var data = getData();
+  if (!exerciseChecked(data, it.key, it.ex)) toggleExercise(it.key);
+}
+function fxEndRest() {
+  var S = FX_SESSION; if (!S || S.phase !== 'rest') return;
+  S.phase = 'work';
+  if (S.pendingIdx != null) { S.idx = S.pendingIdx; S.pendingIdx = null; }
+  renderSession();
+}
+function fxAdjustRest(d) {
+  var S = FX_SESSION; if (!S || S.phase !== 'rest') return;
+  S.restEnd = Math.max(Date.now() + 1000, S.restEnd + d * 1000);
+  S.restTotal = Math.max(S.restTotal + d, (S.restEnd - Date.now()) / 1000);
+  fxSessionTick();
+}
+function fxSkipExercise() {
+  var S = FX_SESSION; if (!S) return;
+  var n = fxNextOpenIndex(S.idx);
+  if (n < 0 || n === S.idx) { S.phase = 'done'; renderSession(); return; }
+  S.idx = n; renderSession();
+}
+function fxPrevExercise() {
+  var S = FX_SESSION; if (!S || S.idx === 0) return;
+  S.idx--; S.phase = 'work'; renderSession();
+}
+function fxConfirmExit() {
+  var S = FX_SESSION; if (!S) return;
+  if (S.phase === 'done' || S.setsLogged === 0 || window.confirm('End this workout? Completed exercises stay checked in your tracker.')) fxCloseSession();
+}
+function fxCloseSession() {
+  var S = FX_SESSION;
+  if (S) { clearInterval(S.timer); try { S.lock && S.lock.release(); } catch (e) {} }
+  FX_SESSION = null;
+  var el = document.getElementById('fxPlayer');
+  if (el) { el.classList.remove('open'); el.innerHTML = ''; }
+  document.body.style.overflow = '';
+  renderTracker();
+}
+
+/* ---------- Wiring ---------- */
+function fxInit() {
+  try { FX_REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+  document.body.classList.add('fx-ready');
+  fxInjectOnboarding();
+  var tabTracker = document.querySelector('#tabTracker .tab-short');
+  if (tabTracker) tabTracker.textContent = 'Workout';
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('fxDemoOverlay') && document.getElementById('fxDemoOverlay').classList.contains('open')) fxCloseOverlay('fxDemoOverlay');
+    else if (document.getElementById('fxPlanOverlay') && document.getElementById('fxPlanOverlay').classList.contains('open')) fxCloseOverlay('fxPlanOverlay');
+  });
+}
+
+(function () {
+  var baseRenderTracker = renderTracker;
+  renderTracker = function () {
+    var r = baseRenderTracker.apply(this, arguments);
+    fxEnhanceTracker();
+    return r;
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fxInit);
+  else fxInit();
+})();
 </script>
 </body>
 </html>
