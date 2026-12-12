@@ -70,5 +70,18 @@ function rx() {
   assert.equal(t.c.prescriptionIntake(full).weight,65);
   const local=t.c.generatePrescriptionProtocol(full);
   t.c.acceptPrescription(local,{response:{prescription:rx()},intake:full}); assert(local.nutritionTarget && local.meals);
-  console.log('VM integration: onboarding success/failure/clarification, location preservation/cache, variant cue/rationale/load identity, legacy unchanged: PASS');
+  // Plan library: Beginner/HYROX use local templates and never call the AI provider.
+  for (const plan of ['beginner','normal','hyrox']) for (const location of ['gym','home']) {
+    const prog=t.c.buildPlanProgram(Object.assign({}, full, {plan, location, gym:location}));
+    assert.equal(prog.planType, plan); assert(prog.workouts.length >= 3); assert(prog.nutritionTarget && prog.meals);
+    for (const w of prog.workouts) { assert(w.dayId); for (const e of w.exercises) { assert(e.name && e.sets > 0 && e.reps); assert(t.c.FX_MOVES[t.c.fxMoveKey(e.name)]); } }
+  }
+  assert.equal(t.c.fxMoveKey('Bulgarian Split Squat (Dumbbell)'),'lunge'); assert.equal(t.c.fxMoveKey('Wall Ball'),'wallball');
+  assert.equal(t.c.fxMoveKey('Floor Dumbbell Press (Neutral Grip)'),'bench'); assert.equal(t.c.fxMoveKey('Seated Cable Row'),'seatedrow');
+  for (const key of Object.keys(t.c.FX_MOVES)) for (const ph of [0,0.3,0.7]) assert.match(t.c.fxSceneSvg(t.c.FX_MOVES[key],ph),/<circle/);
+  let hy=setup({onboarded:false},{ok:true,prescription:rx()}); hy.c.onboardIntake.plan='hyrox';
+  await hy.c.submitOnboardingAssessment(); assert.equal(hy.requests.length,0); assert.equal(hy.get().program.planType,'hyrox');
+  hy.c.getData=()=>JSON.parse(JSON.stringify(hy.get()));
+  await hy.c.setTrainingLocation('home'); assert.equal(hy.get().program.planType,'hyrox'); assert.equal(hy.get().trainingLocation,'home');
+  console.log('VM integration: onboarding success/failure/clarification, location preservation/cache, variant cue/rationale/load identity, plan library/demos, legacy unchanged: PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});
