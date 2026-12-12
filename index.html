@@ -7861,7 +7861,7 @@ function renderTracker() {
     if (isToday) html += '<span class="today-glow-pill">\u25CF TODAY</span>';
     html += '<span class="completed-badge">\u2713 ' + doneCount + '/' + w.exercises.length + '</span>';
     html += '</div><span class="w-subtitle">' + esc(w.subtitle) + '</span></div>';
-    if (!allDone) html += '<button type="button" class="fx-card-start" onclick="event.stopPropagation(); startWorkoutSession(\'' + w.id + '\')">&#9654; ' + (doneCount ? 'Continue' : 'Start') + '</button>';
+    if (!allDone) html += '<button type="button" class="fx-card-start" onclick="event.stopPropagation(); startWorkoutSession(\'' + w.id + '\')">&#9654; ' + (doneCount ? 'Lanjut' : 'Mulai') + '</button>';
     if (allDone) {
       html += '<div style="display:flex; align-items:center; gap:8px;">';
       html += '<span class="collapsed-summary">' + w.exercises.length + '/' + w.exercises.length + ' done</span>';
@@ -7907,7 +7907,7 @@ function renderTracker() {
       if (isSs) html += esc(displayName) + ' + ' + esc(displaySs) + '<span class="ss-tag">SS</span>';
       else html += esc(displayName);
       html += '<span class="ex-type-badge ' + typeClass + '" title="' + typeTitle + '">' + typeLabel + '</span>';
-      html += '<button type="button" class="fx-demo-btn" onclick="event.stopPropagation(); openExerciseDemo(\'' + key + '\')" title="Animated demo and form tips"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>How to</button>';
+      html += '<button type="button" class="fx-demo-btn" onclick="event.stopPropagation(); openExerciseDemo(\'' + key + '\')" title="Demo animasi dan tips form"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Cara</button>';
       if (displayKnee) html += '<span class="knee-safe-badge" title="MEDIAL KNEE SAFE \u2014 High foot placement, controlled depth, no knee valgus. Terminal Knee Extension (band) before working sets.">\u26A0 KNEE SAFE</span>';
       html += '</span>';
       html += '<span class="exercise-load">' + esc(displayLoad) + '</span>';
@@ -7943,7 +7943,7 @@ function renderTracker() {
         html += '</div>';
         html += '</div>';
       }
-      var rirMeta = /\d/.test(String(ex.rir)) ? 'RIR ' + esc(ex.rir) : (ex.rir && ex.rir !== '-' ? esc(ex.rir) + ' effort' : '');
+      var rirMeta = /\d/.test(String(ex.rir)) ? 'RIR ' + esc(ex.rir) : (ex.rir && ex.rir !== '-' ? 'Intensitas ' + esc(ex.rir) : '');
       html += '<div class="exercise-mobile-meta"><span>' + ex.sets + ' \u00D7 ' + esc(ex.reps) + '</span>' + (rirMeta ? '<span>' + rirMeta + '</span>' : '') + '<span>' + esc(displayLoad) + '</span></div>';
       var exCue = rotation && displayName !== ex.name
         ? (activeVar.note || lookupExerciseCue(displayName))
@@ -10716,19 +10716,19 @@ if (document.readyState === 'loading') {
 /* ---------- Plan library ---------- */
 var PLAN_TYPES = {
   beginner: {
-    id: 'beginner', name: 'Beginner', tag: 'Start here', days: 3, demo: 'squat',
-    desc: 'Three short full-body sessions per week with simple, easy-to-learn movements and plenty of reps left in the tank.',
-    meta: '3 days · 40-50 min · full body'
+    id: 'beginner', name: 'Pemula', tag: 'Mulai di sini', days: 3, demo: 'squat',
+    desc: 'Tiga sesi full body singkat per minggu dengan gerakan sederhana yang mudah dipelajari, tanpa memaksa sampai habis.',
+    meta: '3 hari · 40-50 menit · full body'
   },
   normal: {
-    id: 'normal', name: 'Normal', tag: 'Muscle & strength', days: 4, demo: 'bench',
-    desc: 'Four-day upper/lower split with progressive overload. For people who already train consistently.',
-    meta: '4 days · 60 min · upper/lower'
+    id: 'normal', name: 'Normal', tag: 'Otot & kekuatan', days: 4, demo: 'bench',
+    desc: 'Split upper/lower 4 hari dengan progressive overload. Untuk yang sudah rutin latihan.',
+    meta: '4 hari · 60 menit · upper/lower'
   },
   hyrox: {
-    id: 'hyrox', name: 'HYROX', tag: 'Hybrid race prep', days: 4, demo: 'sledpush',
-    desc: 'Running intervals plus the eight race stations: SkiErg, sled push and pull, burpee broad jumps, rowing, farmers carry, sandbag lunges and wall balls.',
-    meta: '4 days · 60-75 min · run + stations'
+    id: 'hyrox', name: 'HYROX', tag: 'Persiapan lomba hybrid', days: 4, demo: 'sledpush',
+    desc: 'Interval lari plus delapan stasiun lomba: SkiErg, sled push dan sled pull, burpee broad jump, rowing, farmers carry, sandbag lunge, dan wall ball.',
+    meta: '4 hari · 60-75 menit · lari + stasiun'
   }
 };
 
@@ -10737,53 +10737,53 @@ function fxEx(name, sets, reps, rir, type, note, restSec, load) {
 }
 
 function buildBeginnerWorkouts(home) {
-  var rest = 'Rest: 60-90s between sets · Leave 2-3 reps in reserve';
+  var rest = 'Istirahat: 60-90 detik antar set · Sisakan 2-3 repetisi';
   if (home) {
     return [
-      { id: 'full_body_a', name: 'Full Body A', day: 'Monday', dayId: 'Mon', subtitle: 'Squat · Push · Core', rest: rest, exercises: [
-        fxEx('Bodyweight Squat', 3, '10-12', '3', 'compound', 'Sit back between your heels, chest tall, knees follow the toes.', 75, 'Bodyweight'),
-        fxEx('Incline Push-Up', 3, '8-12', '3', 'compound', 'Hands on a sturdy table or bench. Body in one straight line.', 75, 'Bodyweight'),
-        fxEx('Dumbbell Bent-Over Row', 3, '10-12', '3', 'compound', 'Hinge forward with a flat back and pull elbows toward your hips.', 75, 'Light dumbbells'),
-        fxEx('Glute Bridge', 2, '12-15', '3', 'isolation', 'Drive through heels and squeeze glutes at the top for one second.', 60, 'Bodyweight'),
-        fxEx('Plank', 3, '20-30 s', '-', 'isolation', 'Squeeze glutes, brace your belly, breathe slowly.', 45, 'Bodyweight')
+      { id: 'full_body_a', name: 'Full Body A', day: 'Senin', dayId: 'Mon', subtitle: 'Squat · Dorong · Core', rest: rest, exercises: [
+        fxEx('Bodyweight Squat', 3, '10-12', '3', 'compound', 'Duduk turun di antara tumit, dada tegak, lutut searah ujung kaki.', 75, 'Berat badan'),
+        fxEx('Incline Push-Up', 3, '8-12', '3', 'compound', 'Tangan di meja atau bangku yang kokoh. Badan lurus satu garis.', 75, 'Berat badan'),
+        fxEx('Dumbbell Bent-Over Row', 3, '10-12', '3', 'compound', 'Condongkan badan dengan punggung lurus, tarik siku ke arah pinggul.', 75, 'Dumbbell ringan'),
+        fxEx('Glute Bridge', 2, '12-15', '3', 'isolation', 'Dorong lewat tumit dan kencangkan bokong di atas selama satu detik.', 60, 'Berat badan'),
+        fxEx('Plank', 3, '20-30 s', '-', 'isolation', 'Kencangkan bokong, kunci perut, napas pelan.', 45, 'Berat badan')
       ]},
-      { id: 'full_body_b', name: 'Full Body B', day: 'Wednesday', dayId: 'Wed', subtitle: 'Lunge · Press · Pull', rest: rest, exercises: [
-        fxEx('Reverse Lunge', 2, '8-10 / leg', '3', 'compound', 'Step back softly, lower the back knee toward the floor.', 75, 'Bodyweight'),
-        fxEx('Dumbbell Shoulder Press', 3, '10-12', '3', 'compound', 'Ribs down, press straight overhead without arching.', 75, 'Light dumbbells'),
-        fxEx('Band Lat Pulldown', 3, '12-15', '3', 'compound', 'Anchor the band high, pull elbows down to your ribs.', 60, 'Resistance band'),
-        fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '3', 'compound', 'Push hips back, keep the weights close to your legs.', 75, 'Light dumbbells'),
-        fxEx('Crunch', 2, '12-15', '3', 'isolation', 'Exhale and curl ribs toward pelvis. No pulling on the neck.', 45, 'Bodyweight')
+      { id: 'full_body_b', name: 'Full Body B', day: 'Rabu', dayId: 'Wed', subtitle: 'Lunge · Press · Tarik', rest: rest, exercises: [
+        fxEx('Reverse Lunge', 2, '8-10 / kaki', '3', 'compound', 'Langkah mundur pelan, turunkan lutut belakang ke arah lantai.', 75, 'Berat badan'),
+        fxEx('Dumbbell Shoulder Press', 3, '10-12', '3', 'compound', 'Tulang rusuk turun, dorong lurus ke atas tanpa melengkungkan punggung.', 75, 'Dumbbell ringan'),
+        fxEx('Band Lat Pulldown', 3, '12-15', '3', 'compound', 'Kaitkan band di tempat tinggi, tarik siku turun ke rusuk.', 60, 'Resistance band'),
+        fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '3', 'compound', 'Dorong pinggul ke belakang, beban tetap dekat dengan kaki.', 75, 'Dumbbell ringan'),
+        fxEx('Crunch', 2, '12-15', '3', 'isolation', 'Buang napas dan gulung rusuk ke arah panggul. Jangan tarik leher.', 45, 'Berat badan')
       ]},
-      { id: 'full_body_c', name: 'Full Body C', day: 'Friday', dayId: 'Fri', subtitle: 'Full-body practice', rest: rest, exercises: [
-        fxEx('Goblet Squat', 3, '10-12', '3', 'compound', 'Hold one dumbbell at your chest. Sit down between the heels.', 75, 'Light dumbbell'),
-        fxEx('Push-Up', 3, '6-10', '3', 'compound', 'Drop to knees or use an incline if form breaks.', 75, 'Bodyweight'),
-        fxEx('Dumbbell Bicep Curl', 2, '10-12', '2-3', 'isolation', 'Elbows stay pinned at your sides.', 60, 'Light dumbbells'),
-        fxEx('Standing Calf Raise', 2, '15-20', '2', 'isolation', 'Pause one second at the top.', 45, 'Bodyweight'),
-        fxEx('Plank', 3, '25-35 s', '-', 'isolation', 'Long body, steady breathing.', 45, 'Bodyweight')
+      { id: 'full_body_c', name: 'Full Body C', day: 'Jumat', dayId: 'Fri', subtitle: 'Latihan seluruh tubuh', rest: rest, exercises: [
+        fxEx('Goblet Squat', 3, '10-12', '3', 'compound', 'Pegang satu dumbbell di dada. Duduk turun di antara tumit.', 75, 'Dumbbell ringan'),
+        fxEx('Push-Up', 3, '6-10', '3', 'compound', 'Pakai tumpuan lutut atau versi incline kalau form mulai rusak.', 75, 'Berat badan'),
+        fxEx('Dumbbell Bicep Curl', 2, '10-12', '2-3', 'isolation', 'Siku tetap menempel di samping badan.', 60, 'Dumbbell ringan'),
+        fxEx('Standing Calf Raise', 2, '15-20', '2', 'isolation', 'Tahan satu detik di atas.', 45, 'Berat badan'),
+        fxEx('Plank', 3, '25-35 s', '-', 'isolation', 'Badan panjang lurus, napas stabil.', 45, 'Berat badan')
       ]}
     ];
   }
   return [
-    { id: 'full_body_a', name: 'Full Body A', day: 'Monday', dayId: 'Mon', subtitle: 'Squat · Push · Pull', rest: rest, exercises: [
-      fxEx('Leg Press Machine', 3, '10-12', '3', 'compound', 'Feet shoulder-width, lower until knees reach about 90 degrees, lower back stays on the pad.', 90),
-      fxEx('Chest Press Machine', 3, '10-12', '3', 'compound', 'Shoulder blades back, press smoothly, do not lock elbows hard.', 90),
-      fxEx('Lat Pulldown (Neutral Grip)', 3, '10-12', '3', 'compound', 'Pull the bar to the upper chest and control it back up.', 90),
-      fxEx('Glute Bridge', 2, '12-15', '3', 'isolation', 'Drive through heels, squeeze glutes at the top.', 60, 'Bodyweight'),
-      fxEx('Plank', 3, '20-30 s', '-', 'isolation', 'Brace like someone is about to poke your belly.', 45, 'Bodyweight')
+    { id: 'full_body_a', name: 'Full Body A', day: 'Senin', dayId: 'Mon', subtitle: 'Squat · Dorong · Tarik', rest: rest, exercises: [
+      fxEx('Leg Press Machine', 3, '10-12', '3', 'compound', 'Kaki selebar bahu, turun sampai lutut sekitar 90 derajat, punggung bawah tetap menempel di sandaran.', 90),
+      fxEx('Chest Press Machine', 3, '10-12', '3', 'compound', 'Tulang belikat ke belakang, dorong mulus, jangan kunci siku terlalu keras.', 90),
+      fxEx('Lat Pulldown (Neutral Grip)', 3, '10-12', '3', 'compound', 'Tarik bar ke dada atas lalu kembalikan dengan terkontrol.', 90),
+      fxEx('Glute Bridge', 2, '12-15', '3', 'isolation', 'Dorong lewat tumit, kencangkan bokong di atas.', 60, 'Berat badan'),
+      fxEx('Plank', 3, '20-30 s', '-', 'isolation', 'Kunci perut seperti mau ditusuk jari.', 45, 'Berat badan')
     ]},
-    { id: 'full_body_b', name: 'Full Body B', day: 'Wednesday', dayId: 'Wed', subtitle: 'Squat · Row · Press', rest: rest, exercises: [
-      fxEx('Goblet Squat', 3, '10-12', '3', 'compound', 'Dumbbell at the chest, elbows inside the knees at the bottom.', 90),
-      fxEx('Seated Cable Row', 3, '10-12', '3', 'compound', 'Sit tall, pull to the lower ribs, squeeze shoulder blades.', 90),
-      fxEx('Dumbbell Shoulder Press', 3, '10-12', '3', 'compound', 'Sit with back support, press up without arching.', 90),
-      fxEx('Seated Leg Curl Machine', 2, '12-15', '2-3', 'isolation', 'Curl heels under the seat, control the way back.', 60),
-      fxEx('Crunch', 2, '12-15', '3', 'isolation', 'Ribs toward pelvis, slow on the way down.', 45, 'Bodyweight')
+    { id: 'full_body_b', name: 'Full Body B', day: 'Rabu', dayId: 'Wed', subtitle: 'Squat · Row · Press', rest: rest, exercises: [
+      fxEx('Goblet Squat', 3, '10-12', '3', 'compound', 'Dumbbell di dada, siku di dalam lutut saat di bawah.', 90),
+      fxEx('Seated Cable Row', 3, '10-12', '3', 'compound', 'Duduk tegak, tarik ke rusuk bawah, rapatkan tulang belikat.', 90),
+      fxEx('Dumbbell Shoulder Press', 3, '10-12', '3', 'compound', 'Duduk bersandar, dorong ke atas tanpa melengkungkan punggung.', 90),
+      fxEx('Seated Leg Curl Machine', 2, '12-15', '2-3', 'isolation', 'Tekuk tumit ke bawah kursi, kembali dengan terkontrol.', 60),
+      fxEx('Crunch', 2, '12-15', '3', 'isolation', 'Rusuk ke arah panggul, turun pelan.', 45, 'Berat badan')
     ]},
-    { id: 'full_body_c', name: 'Full Body C', day: 'Friday', dayId: 'Fri', subtitle: 'Hinge · Push · Lunge', rest: rest, exercises: [
-      fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '3', 'compound', 'Hips back, flat back, weights slide along the thighs.', 90),
-      fxEx('Incline Push-Up', 3, '8-12', '3', 'compound', 'Hands on a bench, body in one straight line.', 75, 'Bodyweight'),
-      fxEx('Single-Arm Dumbbell Row', 3, '10-12', '3', 'compound', 'One hand on a bench, pull the elbow toward the hip.', 75),
-      fxEx('Walking Lunge', 2, '8-10 / leg', '3', 'compound', 'Long step, back knee lowers under control.', 75, 'Bodyweight'),
-      fxEx('Standing Calf Raise', 2, '15-20', '2', 'isolation', 'Full range, one-second pause at the top.', 45)
+    { id: 'full_body_c', name: 'Full Body C', day: 'Jumat', dayId: 'Fri', subtitle: 'Hinge · Dorong · Lunge', rest: rest, exercises: [
+      fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '3', 'compound', 'Pinggul ke belakang, punggung lurus, beban meluncur di sepanjang paha.', 90),
+      fxEx('Incline Push-Up', 3, '8-12', '3', 'compound', 'Tangan di bangku, badan lurus satu garis.', 75, 'Berat badan'),
+      fxEx('Single-Arm Dumbbell Row', 3, '10-12', '3', 'compound', 'Satu tangan di bangku, tarik siku ke arah pinggul.', 75),
+      fxEx('Walking Lunge', 2, '8-10 / kaki', '3', 'compound', 'Langkah panjang, lutut belakang turun terkontrol.', 75, 'Berat badan'),
+      fxEx('Standing Calf Raise', 2, '15-20', '2', 'isolation', 'Gerak penuh, tahan satu detik di atas.', 45)
     ]}
   ];
 }
@@ -10791,61 +10791,61 @@ function buildBeginnerWorkouts(home) {
 function buildHyroxWorkouts(home) {
   if (home) {
     return [
-      { id: 'hyrox_strength', name: 'Strength & Carry', day: 'Monday', dayId: 'Mon', subtitle: 'Leg drive · grip · core', rest: 'Rest: 90s strength sets · 60s carries', exercises: [
-        fxEx('Goblet Squat', 4, '10-12', '2', 'compound', 'Leg drive for sled work. Stay tall.', 90),
-        fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '2', 'compound', 'Posterior chain for sled pull and rowing.', 90),
-        fxEx('Push-Up', 3, '10-15', '2', 'compound', 'Same position as the burpee bottom.', 75, 'Bodyweight'),
-        fxEx('Dumbbell Bent-Over Row', 3, '10-12', '2', 'compound', 'Back strength for sled pull.', 75),
-        fxEx('Farmers Carry (Dumbbells)', 4, '40 m', '-', 'compound', 'Heavy dumbbells, tall posture, quick short steps.', 60, 'Heavy dumbbells')
+      { id: 'hyrox_strength', name: 'Kekuatan & Carry', day: 'Senin', dayId: 'Mon', subtitle: 'Dorongan kaki · grip · core', rest: 'Istirahat: 90 detik set kekuatan · 60 detik carry', exercises: [
+        fxEx('Goblet Squat', 4, '10-12', '2', 'compound', 'Melatih dorongan kaki untuk sled. Badan tetap tegak.', 90),
+        fxEx('Dumbbell Romanian Deadlift', 3, '10-12', '2', 'compound', 'Melatih rantai posterior untuk sled pull dan rowing.', 90),
+        fxEx('Push-Up', 3, '10-15', '2', 'compound', 'Posisinya sama dengan posisi bawah burpee.', 75, 'Berat badan'),
+        fxEx('Dumbbell Bent-Over Row', 3, '10-12', '2', 'compound', 'Kekuatan punggung untuk sled pull.', 75),
+        fxEx('Farmers Carry (Dumbbells)', 4, '40 m', '-', 'compound', 'Dumbbell berat, postur tegak, langkah pendek dan cepat.', 60, 'Dumbbell berat')
       ]},
-      { id: 'hyrox_run', name: 'Run Intervals', day: 'Tuesday', dayId: 'Tue', subtitle: 'Engine · race pace', rest: 'Rest: 90s easy jog or walk between reps', exercises: [
-        fxEx('Easy Run Warm-up', 1, '10 min', '-', 'compound', 'Conversational pace. Finish with a few strides.', 60, 'Easy'),
-        fxEx('Interval Run', 6, '800 m', 'Hard', 'compound', 'Target your goal race pace. Keep every rep the same speed.', 90, 'Race pace'),
-        fxEx('Burpee Broad Jump', 3, '10', '-', 'compound', 'Chest to floor, jump forward, land soft.', 60, 'Bodyweight'),
-        fxEx('Plank', 3, '45 s', '-', 'isolation', 'Brace hard, breathe through the belly.', 45, 'Bodyweight')
+      { id: 'hyrox_run', name: 'Interval Lari', day: 'Selasa', dayId: 'Tue', subtitle: 'Daya tahan · pace lomba', rest: 'Istirahat: 90 detik jogging santai atau jalan antar repetisi', exercises: [
+        fxEx('Easy Run Warm-up', 1, '10 min', '-', 'compound', 'Pace santai sambil bisa ngobrol. Tutup dengan beberapa sprint pendek.', 60, 'Santai'),
+        fxEx('Interval Run', 6, '800 m', 'Berat', 'compound', 'Targetkan pace lomba. Jaga kecepatan sama di setiap repetisi.', 90, 'Pace lomba'),
+        fxEx('Burpee Broad Jump', 3, '10', '-', 'compound', 'Dada ke lantai, lompat ke depan, mendarat lembut.', 60, 'Berat badan'),
+        fxEx('Plank', 3, '45 s', '-', 'isolation', 'Kunci perut kuat, napas lewat perut.', 45, 'Berat badan')
       ]},
-      { id: 'hyrox_stations', name: 'Station Skills', day: 'Thursday', dayId: 'Thu', subtitle: 'Lunges · wall-ball sub · jumps', rest: 'Rest: 60-90s between rounds', exercises: [
-        fxEx('Dumbbell Thruster', 4, '15', '-', 'compound', 'Wall-ball substitute: squat, then drive the weights overhead in one motion.', 75, 'Light dumbbells'),
-        fxEx('Walking Lunge', 4, '20 steps', '-', 'compound', 'Sandbag-lunge practice. Hold a backpack or dumbbells.', 75, 'Backpack or dumbbells'),
-        fxEx('Burpee Broad Jump', 4, '8', '-', 'compound', 'Smooth rhythm beats speed. Land and go straight down.', 75, 'Bodyweight'),
-        fxEx('Farmers Carry (Dumbbells)', 3, '50 m', '-', 'compound', 'Do not set the weights down.', 60, 'Heavy dumbbells')
+      { id: 'hyrox_stations', name: 'Latihan Stasiun', day: 'Kamis', dayId: 'Thu', subtitle: 'Lunge · pengganti wall ball · lompat', rest: 'Istirahat: 60-90 detik antar ronde', exercises: [
+        fxEx('Dumbbell Thruster', 4, '15', '-', 'compound', 'Pengganti wall ball: squat, lalu dorong beban ke atas dalam satu gerakan.', 75, 'Dumbbell ringan'),
+        fxEx('Walking Lunge', 4, '20 langkah', '-', 'compound', 'Latihan sandbag lunge. Pegang ransel atau dumbbell.', 75, 'Ransel atau dumbbell'),
+        fxEx('Burpee Broad Jump', 4, '8', '-', 'compound', 'Ritme mulus lebih penting dari kecepatan. Mendarat lalu langsung turun.', 75, 'Berat badan'),
+        fxEx('Farmers Carry (Dumbbells)', 3, '50 m', '-', 'compound', 'Jangan letakkan bebannya.', 60, 'Dumbbell berat')
       ]},
-      { id: 'hyrox_sim', name: 'Race Simulation', day: 'Saturday', dayId: 'Sat', subtitle: 'Run, then a station · repeat', rest: 'Alternate: run, then a station, no planned rest', exercises: [
-        fxEx('Run', 4, '1 km', 'Race', 'compound', 'Run one kilometre before each station below.', 30, 'Race pace'),
-        fxEx('Burpee Broad Jump', 1, '20', '-', 'compound', 'Station one after the first run.', 30, 'Bodyweight'),
-        fxEx('Walking Lunge', 1, '40 steps', '-', 'compound', 'Station two after the second run.', 30, 'Backpack'),
-        fxEx('Dumbbell Thruster', 1, '30', '-', 'compound', 'Station three after the third run.', 30, 'Light dumbbells'),
-        fxEx('Farmers Carry (Dumbbells)', 1, '100 m', '-', 'compound', 'Final station after the fourth run.', 30, 'Heavy dumbbells')
+      { id: 'hyrox_sim', name: 'Simulasi Lomba', day: 'Sabtu', dayId: 'Sat', subtitle: 'Lari, lalu satu stasiun · ulangi', rest: 'Bergantian: lari, lalu satu stasiun, tanpa jeda terjadwal', exercises: [
+        fxEx('Run', 4, '1 km', 'Lomba', 'compound', 'Lari satu kilometer sebelum setiap stasiun di bawah.', 30, 'Pace lomba'),
+        fxEx('Burpee Broad Jump', 1, '20', '-', 'compound', 'Stasiun pertama setelah lari pertama.', 30, 'Berat badan'),
+        fxEx('Walking Lunge', 1, '40 langkah', '-', 'compound', 'Stasiun kedua setelah lari kedua.', 30, 'Ransel'),
+        fxEx('Dumbbell Thruster', 1, '30', '-', 'compound', 'Stasiun ketiga setelah lari ketiga.', 30, 'Dumbbell ringan'),
+        fxEx('Farmers Carry (Dumbbells)', 1, '100 m', '-', 'compound', 'Stasiun terakhir setelah lari keempat.', 30, 'Dumbbell berat')
       ]}
     ];
   }
   return [
-    { id: 'hyrox_strength', name: 'Strength & Sled', day: 'Monday', dayId: 'Mon', subtitle: 'Leg drive · posterior chain · grip', rest: 'Rest: 2 min strength sets · 90s stations', exercises: [
-      fxEx('Barbell Back Squat', 4, '5-6', '2', 'compound', 'Brace, sit between the hips, drive up fast. Builds sled-push power.', 120),
-      fxEx('Romanian Deadlift', 3, '8', '2', 'compound', 'Hips back, bar close. Builds the posterior chain for sled pull and rowing.', 120),
-      fxEx('Sled Push', 4, '25 m', '-', 'compound', 'Low hips, arms locked, short powerful steps.', 90, 'Race weight'),
-      fxEx('Lat Pulldown (Neutral Grip)', 3, '8-10', '2', 'compound', 'Strong lats for SkiErg and sled pull.', 90),
-      fxEx('Farmers Carry', 4, '40 m', '-', 'compound', 'Tall posture, quick steps, crush the handles.', 75, 'Race weight')
+    { id: 'hyrox_strength', name: 'Kekuatan & Sled', day: 'Senin', dayId: 'Mon', subtitle: 'Dorongan kaki · rantai posterior · grip', rest: 'Istirahat: 2 menit set kekuatan · 90 detik stasiun', exercises: [
+      fxEx('Barbell Back Squat', 4, '5-6', '2', 'compound', 'Kunci perut, duduk turun di antara pinggul, dorong naik dengan cepat. Membangun tenaga sled push.', 120),
+      fxEx('Romanian Deadlift', 3, '8', '2', 'compound', 'Pinggul ke belakang, bar dekat badan. Membangun rantai posterior untuk sled pull dan rowing.', 120),
+      fxEx('Sled Push', 4, '25 m', '-', 'compound', 'Pinggul rendah, lengan terkunci, langkah pendek dan kuat.', 90, 'Beban lomba'),
+      fxEx('Lat Pulldown (Neutral Grip)', 3, '8-10', '2', 'compound', 'Lats kuat untuk SkiErg dan sled pull.', 90),
+      fxEx('Farmers Carry', 4, '40 m', '-', 'compound', 'Postur tegak, langkah cepat, genggam pegangan sekuat mungkin.', 75, 'Beban lomba')
     ]},
-    { id: 'hyrox_run', name: 'Run Intervals', day: 'Tuesday', dayId: 'Tue', subtitle: 'Engine · race pace', rest: 'Rest: 90s easy jog between reps', exercises: [
-      fxEx('Easy Run Warm-up', 1, '10 min', '-', 'compound', 'Conversational pace, then a few strides.', 60, 'Easy'),
-      fxEx('Interval Run', 6, '800 m', 'Hard', 'compound', 'Hold goal race pace. Even splits on every rep.', 90, 'Race pace'),
-      fxEx('SkiErg', 4, '250 m', 'Hard', 'compound', 'Hinge and pull with lats, not just arms.', 60, 'Damper mid'),
-      fxEx('Plank', 3, '45 s', '-', 'isolation', 'Brace hard, breathe through the belly.', 45, 'Bodyweight')
+    { id: 'hyrox_run', name: 'Interval Lari', day: 'Selasa', dayId: 'Tue', subtitle: 'Daya tahan · pace lomba', rest: 'Istirahat: 90 detik jogging santai antar repetisi', exercises: [
+      fxEx('Easy Run Warm-up', 1, '10 min', '-', 'compound', 'Pace santai sambil bisa ngobrol, lalu beberapa sprint pendek.', 60, 'Santai'),
+      fxEx('Interval Run', 6, '800 m', 'Berat', 'compound', 'Jaga pace lomba. Waktu setiap repetisi sama rata.', 90, 'Pace lomba'),
+      fxEx('SkiErg', 4, '250 m', 'Berat', 'compound', 'Hinge dan tarik dengan lats, bukan hanya lengan.', 60, 'Damper sedang'),
+      fxEx('Plank', 3, '45 s', '-', 'isolation', 'Kunci perut kuat, napas lewat perut.', 45, 'Berat badan')
     ]},
-    { id: 'hyrox_stations', name: 'Station Skills', day: 'Thursday', dayId: 'Thu', subtitle: 'Pull · jump · row · lunge · throw', rest: 'Rest: 60-90s between stations', exercises: [
-      fxEx('Sled Pull', 4, '25 m', '-', 'compound', 'Sit back, hand over hand, keep the rope tight.', 90, 'Race weight'),
-      fxEx('Burpee Broad Jump', 4, '10', '-', 'compound', 'Chest to floor, jump forward, land soft and go again.', 75, 'Bodyweight'),
-      fxEx('Rowing Erg', 4, '250 m', 'Hard', 'compound', 'Legs, then body, then arms. Reverse on the way back.', 75, 'Damper mid'),
-      fxEx('Sandbag Lunge', 3, '20 m', '-', 'compound', 'Bag across the shoulders, back knee touches lightly.', 75, 'Race weight'),
-      fxEx('Wall Ball', 4, '20', '-', 'compound', 'Full squat, then throw to the target in one motion.', 75, 'Race weight')
+    { id: 'hyrox_stations', name: 'Latihan Stasiun', day: 'Kamis', dayId: 'Thu', subtitle: 'Tarik · lompat · row · lunge · lempar', rest: 'Istirahat: 60-90 detik antar stasiun', exercises: [
+      fxEx('Sled Pull', 4, '25 m', '-', 'compound', 'Duduk ke belakang, tarik tangan bergantian, tali tetap tegang.', 90, 'Beban lomba'),
+      fxEx('Burpee Broad Jump', 4, '10', '-', 'compound', 'Dada ke lantai, lompat ke depan, mendarat lembut lalu ulangi.', 75, 'Berat badan'),
+      fxEx('Rowing Erg', 4, '250 m', 'Berat', 'compound', 'Kaki, lalu badan, lalu lengan. Urutan terbalik saat kembali.', 75, 'Damper sedang'),
+      fxEx('Sandbag Lunge', 3, '20 m', '-', 'compound', 'Sandbag di atas bahu, lutut belakang menyentuh lantai pelan.', 75, 'Beban lomba'),
+      fxEx('Wall Ball', 4, '20', '-', 'compound', 'Squat penuh, lalu lempar ke target dalam satu gerakan.', 75, 'Beban lomba')
     ]},
-    { id: 'hyrox_sim', name: 'Race Simulation', day: 'Saturday', dayId: 'Sat', subtitle: 'Run, then a station · repeat', rest: 'Alternate: run, then a station, no planned rest', exercises: [
-      fxEx('Run', 4, '1 km', 'Race', 'compound', 'Run one kilometre before each station below.', 30, 'Race pace'),
-      fxEx('SkiErg', 1, '500 m', 'Race', 'compound', 'Station one.', 30, 'Damper mid'),
-      fxEx('Sled Push', 1, '50 m', 'Race', 'compound', 'Station two.', 30, 'Race weight'),
-      fxEx('Rowing Erg', 1, '500 m', 'Race', 'compound', 'Station three.', 30, 'Damper mid'),
-      fxEx('Wall Ball', 1, '50', 'Race', 'compound', 'Final station. Break into sets before you fail.', 30, 'Race weight')
+    { id: 'hyrox_sim', name: 'Simulasi Lomba', day: 'Sabtu', dayId: 'Sat', subtitle: 'Lari, lalu satu stasiun · ulangi', rest: 'Bergantian: lari, lalu satu stasiun, tanpa jeda terjadwal', exercises: [
+      fxEx('Run', 4, '1 km', 'Lomba', 'compound', 'Lari satu kilometer sebelum setiap stasiun di bawah.', 30, 'Pace lomba'),
+      fxEx('SkiErg', 1, '500 m', 'Lomba', 'compound', 'Stasiun pertama.', 30, 'Damper sedang'),
+      fxEx('Sled Push', 1, '50 m', 'Lomba', 'compound', 'Stasiun kedua.', 30, 'Beban lomba'),
+      fxEx('Rowing Erg', 1, '500 m', 'Lomba', 'compound', 'Stasiun ketiga.', 30, 'Damper sedang'),
+      fxEx('Wall Ball', 1, '50', 'Lomba', 'compound', 'Stasiun terakhir. Pecah jadi beberapa set sebelum gagal.', 30, 'Beban lomba')
     ]}
   ];
 }
@@ -10865,14 +10865,14 @@ function buildPlanProgram(intake) {
   var home = (intake.location || intake.gym) === 'home';
   if (plan === 'beginner') {
     base.workouts = buildBeginnerWorkouts(home);
-    base.title = 'Beginner Full Body · 3 days/week';
-    base.splitName = 'Beginner Full Body';
-    base.rationale = 'Program Focus\nLearn the basic movement patterns (squat, hinge, push, pull, lunge, core) three times per week.\n\nProgression\nWhen you hit the top of the rep range on every set with good form, add the smallest weight step next session.\n\nPrecautions\nStop for sharp pain, dizziness or chest pain and seek qualified advice.';
+    base.title = 'Full Body Pemula · 3 hari/minggu';
+    base.splitName = 'Full Body Pemula';
+    base.rationale = 'Fokus Program\nMempelajari pola gerak dasar (squat, hinge, dorong, tarik, lunge, core) tiga kali per minggu.\n\nProgresi\nKalau semua set sudah mencapai batas atas rentang repetisi dengan form yang baik, naikkan beban sekecil mungkin di sesi berikutnya.\n\nPerhatian\nBerhenti jika muncul nyeri tajam, pusing, atau nyeri dada, lalu konsultasikan ke tenaga ahli.';
   } else {
     base.workouts = buildHyroxWorkouts(home);
-    base.title = 'HYROX Hybrid · 4 days/week';
+    base.title = 'HYROX Hybrid · 4 hari/minggu';
     base.splitName = 'HYROX Hybrid';
-    base.rationale = 'Program Focus\nRace fitness combines running economy with strength-endurance on eight stations. Each week has one strength day, one interval run, one station-skill day and one race simulation.\n\nProgression\nAdd one interval or shorten rest by 10-15s every 1-2 weeks. Use your race-category weights on stations once technique is solid.\n\nPrecautions\nBuild running volume gradually. Stop for sharp pain, dizziness or chest pain and seek qualified advice.';
+    base.rationale = 'Fokus Program\nKebugaran lomba menggabungkan efisiensi lari dengan daya tahan kekuatan di delapan stasiun. Setiap minggu ada satu hari kekuatan, satu interval lari, satu hari latihan stasiun, dan satu simulasi lomba.\n\nProgresi\nTambah satu interval atau kurangi istirahat 10-15 detik setiap 1-2 minggu. Pakai beban kategori lomba di stasiun setelah teknik sudah mantap.\n\nPerhatian\nNaikkan volume lari secara bertahap. Berhenti jika muncul nyeri tajam, pusing, atau nyeri dada, lalu konsultasikan ke tenaga ahli.';
   }
   base.rotations = {};
   return base;
@@ -11082,25 +11082,25 @@ function fxSceneSvg(pat, phase, opts) {
 var STAND = { t: 180, a1: [2, 2], a2: [-3, -3], l1: [0, 0, 90] };
 var FX_MOVES = {
   squat: {
-    label: 'Squat', muscles: ['Quads', 'Glutes', 'Core'], period: 2600, hi: ['legs'], props: [{ type: 'kb' }],
+    label: 'Squat', muscles: ['Paha depan', 'Bokong', 'Core'], period: 2600, hi: ['legs'], props: [{ type: 'kb' }],
     frames: [{ t: 178, a1: [25, 160], a2: [22, 158], l1: [0, 0, 90], ax: 92 }, { t: 142, h: 150, a1: [40, 170], a2: [38, 168], l1: [82, -24, 90], ax: 92 }],
-    steps: ['Feet about shoulder-width apart, toes slightly out.', 'Brace your core and keep your chest tall.', 'Sit down between your heels until thighs are about parallel.', 'Drive through the whole foot to stand back up.'],
-    mistakes: ['Knees collapsing inward', 'Heels lifting off the floor', 'Rounding the lower back at the bottom']
+    steps: ['Kaki kira-kira selebar bahu, ujung kaki sedikit keluar.', 'Kunci core dan jaga dada tetap tegak.', 'Duduk turun di antara tumit sampai paha kira-kira sejajar lantai.', 'Dorong lewat seluruh telapak kaki untuk berdiri kembali.'],
+    mistakes: ['Lutut masuk ke dalam', 'Tumit terangkat dari lantai', 'Punggung bawah membulat saat di bawah']
   },
   squatbb: {
-    label: 'Barbell squat', muscles: ['Quads', 'Glutes', 'Lower back'], period: 2800, hi: ['legs'], props: [{ type: 'bb', front: true }],
+    label: 'Squat barbell', muscles: ['Paha depan', 'Bokong', 'Punggung bawah'], period: 2800, hi: ['legs'], props: [{ type: 'bb', front: true }],
     frames: [{ t: 178, a1: [-40, 150], l1: [0, 0, 90], ax: 92 }, { t: 138, h: 150, a1: [-30, 160], l1: [84, -26, 90], ax: 92 }],
-    steps: ['Bar rests on the upper back, hands just outside the shoulders.', 'Take a big breath and brace before each rep.', 'Sit down and slightly back until hips reach knee height.', 'Push the floor away and keep the bar over mid-foot.'],
-    mistakes: ['Chest dropping forward', 'Knees caving in', 'Losing the brace at the bottom']
+    steps: ['Bar bertumpu di punggung atas, tangan sedikit di luar bahu.', 'Tarik napas dalam dan kunci perut sebelum setiap repetisi.', 'Duduk turun dan sedikit ke belakang sampai pinggul setinggi lutut.', 'Dorong lantai menjauh dan jaga bar di atas tengah telapak kaki.'],
+    mistakes: ['Dada jatuh ke depan', 'Lutut masuk ke dalam', 'Kuncian perut lepas saat di bawah']
   },
   thruster: {
-    label: 'Thruster', muscles: ['Quads', 'Glutes', 'Shoulders'], period: 2400, hi: ['legs', 'arms'], props: [{ type: 'db' }],
+    label: 'Thruster', muscles: ['Paha depan', 'Bokong', 'Bahu'], period: 2400, hi: ['legs', 'arms'], props: [{ type: 'db' }],
     frames: [{ t: 142, h: 150, a1: [30, 175], a2: [26, 172], l1: [82, -24, 90], ax: 92 }, { t: 180, a1: [172, 176], a2: [168, 174], l1: [0, 0, 90], ax: 92 }],
-    steps: ['Hold the weights at your shoulders, elbows forward.', 'Squat down with a tall chest.', 'Drive up hard and use that momentum to press overhead.', 'Lower the weights back to the shoulders as you sit into the next rep.'],
-    mistakes: ['Pressing before the legs finish', 'Arching the lower back overhead']
+    steps: ['Pegang beban di depan bahu, siku mengarah ke depan.', 'Squat turun dengan dada tetap tegak.', 'Dorong naik dengan kuat dan pakai momentumnya untuk menekan beban ke atas.', 'Turunkan beban ke bahu sambil masuk ke squat berikutnya.'],
+    mistakes: ['Menekan ke atas sebelum dorongan kaki selesai', 'Punggung bawah melengkung saat beban di atas']
   },
   wallball: {
-    label: 'Wall ball', muscles: ['Quads', 'Glutes', 'Shoulders'], period: 2600, mode: 'cycle', hi: ['legs', 'arms'],
+    label: 'Wall ball', muscles: ['Paha depan', 'Bokong', 'Bahu'], period: 2600, mode: 'cycle', hi: ['legs', 'arms'],
     props: [{ type: 'line', x1: 176, y1: 6, x2: 176, y2: FX_GROUND, col: '#27272a', w: 8 }, { type: 'target', x: 160, y: 12 }, { type: 'ball', tx: 158, ty: 18, front: true }],
     frames: [
       { t: 142, h: 150, a1: [25, 160], a2: [22, 156], l1: [82, -24, 90], ax: 86, ballFly: 0 },
@@ -11108,244 +11108,244 @@ var FX_MOVES = {
       { t: 180, a1: [150, 165], a2: [146, 161], l1: [0, 0, 90], ax: 86, ballFly: 1 },
       { t: 178, a1: [115, 150], a2: [111, 146], l1: [0, 0, 90], ax: 86, ballFly: 0.08 }
     ],
-    steps: ['Ball at chest height, feet shoulder-width.', 'Squat until hips go below knees.', 'Stand up explosively and throw the ball to the target.', 'Catch it high and ride it down into the next squat.'],
-    mistakes: ['Shallow squats (no-rep in a race)', 'Throwing only with the arms']
+    steps: ['Bola setinggi dada, kaki selebar bahu.', 'Squat sampai pinggul di bawah lutut.', 'Berdiri secara eksplosif dan lempar bola ke target.', 'Tangkap bola di atas lalu ikuti turun ke squat berikutnya.'],
+    mistakes: ['Squat terlalu dangkal (tidak dihitung saat lomba)', 'Melempar hanya dengan lengan']
   },
   lunge: {
-    label: 'Lunge', muscles: ['Quads', 'Glutes', 'Balance'], period: 2600, hi: ['legs'],
+    label: 'Lunge', muscles: ['Paha depan', 'Bokong', 'Keseimbangan'], period: 2600, hi: ['legs'],
     frames: [{ t: 180, a1: [5, 5], a2: [-5, -5], l1: [20, -12, 90], l2: [-18, -40, 60], anchor: 'ground', ax: 96 },
              { t: 180, a1: [5, 5], a2: [-5, -5], l1: [85, -5, 90], l2: [-5, -95, 60], anchor: 'ground', ax: 96 }],
-    steps: ['Stand tall with a long, hip-width stance.', 'Lower straight down until the back knee almost touches the floor.', 'Keep the front knee over the middle of the foot.', 'Push through the front foot to come back up.'],
-    mistakes: ['Front heel lifting', 'Torso leaning far forward', 'Stance too narrow (wobbling)']
+    steps: ['Berdiri tegak dengan kuda-kuda panjang selebar pinggul.', 'Turun lurus sampai lutut belakang hampir menyentuh lantai.', 'Jaga lutut depan tetap di atas tengah telapak kaki.', 'Dorong lewat kaki depan untuk naik kembali.'],
+    mistakes: ['Tumit depan terangkat', 'Badan terlalu condong ke depan', 'Kuda-kuda terlalu sempit (goyang)']
   },
   sandbaglunge: {
-    label: 'Sandbag lunge', muscles: ['Quads', 'Glutes', 'Upper back'], period: 2600, hi: ['legs'], props: [{ type: 'bag', front: true }],
+    label: 'Sandbag lunge', muscles: ['Paha depan', 'Bokong', 'Punggung atas'], period: 2600, hi: ['legs'], props: [{ type: 'bag', front: true }],
     frames: [{ t: 180, a1: [-40, 150], l1: [20, -12, 90], l2: [-18, -40, 60], anchor: 'ground', ax: 96 },
              { t: 180, a1: [-40, 150], l1: [85, -5, 90], l2: [-5, -95, 60], anchor: 'ground', ax: 96 }],
-    steps: ['Sandbag across the upper back, hold it tight.', 'Step forward and lower until the back knee touches lightly.', 'Stand up fully at the top of each rep.', 'Keep a steady rhythm and breathe.'],
-    mistakes: ['Not standing up fully between steps', 'Letting the bag slip onto the neck']
+    steps: ['Sandbag di punggung atas, pegang erat.', 'Langkah ke depan dan turun sampai lutut belakang menyentuh pelan.', 'Berdiri penuh di akhir setiap repetisi.', 'Jaga ritme stabil dan tetap bernapas.'],
+    mistakes: ['Tidak berdiri penuh di antara langkah', 'Sandbag melorot ke leher']
   },
   legpress: {
-    label: 'Leg press', muscles: ['Quads', 'Glutes'], period: 2800, hi: ['legs'],
+    label: 'Leg press', muscles: ['Paha depan', 'Bokong'], period: 2800, hi: ['legs'],
     props: [{ type: 'backpad' }, { type: 'rect', x: 52, y: 146, w: 44, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 74, y1: 153, x2: 74, y2: FX_GROUND, w: 4 }, { type: 'platform', angle: 118, front: true }],
     frames: [{ t: 220, h: 210, a1: [20, 60], anchor: 'hip', ax: 72, ay: 140, ik1: { a: 118, d: 70, bend: 1, ft: 208 } },
              { t: 220, h: 210, a1: [20, 60], anchor: 'hip', ax: 72, ay: 140, ik1: { a: 118, d: 40, bend: 1, ft: 208 } }],
-    steps: ['Sit with your back and hips flat on the pad.', 'Feet shoulder-width in the middle of the platform.', 'Lower until knees reach about 90 degrees without the hips rolling up.', 'Press back up without locking the knees hard.'],
-    mistakes: ['Lower back peeling off the pad', 'Knees caving in', 'Bouncing at the bottom']
+    steps: ['Duduk dengan punggung dan pinggul menempel di sandaran.', 'Kaki selebar bahu di tengah pijakan.', 'Turun sampai lutut sekitar 90 derajat tanpa pinggul terangkat.', 'Dorong kembali tanpa mengunci lutut terlalu keras.'],
+    mistakes: ['Punggung bawah lepas dari sandaran', 'Lutut masuk ke dalam', 'Memantul di posisi bawah']
   },
   hinge: {
-    label: 'Hip hinge', muscles: ['Hamstrings', 'Glutes', 'Lower back'], period: 2800, hi: ['legs', 'torso'], props: [{ type: 'db', front: true }], equipFromName: true,
+    label: 'Hip hinge', muscles: ['Paha belakang', 'Bokong', 'Punggung bawah'], period: 2800, hi: ['legs', 'torso'], props: [{ type: 'db', front: true }], equipFromName: true,
     frames: [{ t: 178, a1: [0, 0], a2: [-2, -2], l1: [3, -2, 90], ax: 96 }, { t: 100, h: 105, a1: [0, 0], a2: [-2, -2], l1: [22, -6, 90], ax: 96 }],
-    steps: ['Stand tall, soft knees, weights in front of the thighs.', 'Push your hips back like closing a car door with your bum.', 'Keep the back flat and weights close to the legs.', 'Stop at a strong hamstring stretch, then drive hips forward to stand.'],
-    mistakes: ['Rounding the back', 'Bending the knees into a squat', 'Weights drifting away from the legs']
+    steps: ['Berdiri tegak, lutut sedikit ditekuk, beban di depan paha.', 'Dorong pinggul ke belakang seperti menutup pintu mobil dengan bokong.', 'Punggung tetap lurus dan beban dekat dengan kaki.', 'Berhenti saat paha belakang terasa tertarik kuat, lalu dorong pinggul ke depan untuk berdiri.'],
+    mistakes: ['Punggung membulat', 'Lutut ditekuk sampai jadi squat', 'Beban menjauh dari kaki']
   },
   deadlift: {
-    label: 'Deadlift', muscles: ['Glutes', 'Hamstrings', 'Back'], period: 3000, hi: ['legs', 'torso'], props: [{ type: 'bb', front: true }],
+    label: 'Deadlift', muscles: ['Bokong', 'Paha belakang', 'Punggung'], period: 3000, hi: ['legs', 'torso'], props: [{ type: 'bb', front: true }],
     frames: [{ t: 118, h: 128, a1: [-18, -18], l1: [75, -22, 90], ax: 96 }, { t: 180, a1: [0, 0], l1: [0, 0, 90], ax: 96 }],
-    steps: ['Bar over mid-foot, grip just outside the legs.', 'Hips down, chest up, pull the slack out of the bar.', 'Push the floor away and stand up with the bar close.', 'Lock out with glutes, then lower the same way.'],
-    mistakes: ['Rounding the back', 'Bar drifting forward', 'Leaning back at the top']
+    steps: ['Bar di atas tengah telapak kaki, genggaman sedikit di luar kaki.', 'Pinggul turun, dada naik, tarik bar sampai kencang sebelum mengangkat.', 'Dorong lantai menjauh dan berdiri dengan bar tetap dekat badan.', 'Kunci di atas dengan bokong, lalu turunkan dengan jalur yang sama.'],
+    mistakes: ['Punggung membulat', 'Bar menjauh ke depan', 'Badan condong ke belakang di atas']
   },
   bridge: {
-    label: 'Glute bridge', muscles: ['Glutes', 'Hamstrings'], period: 2400, hi: ['legs'],
+    label: 'Glute bridge', muscles: ['Bokong', 'Paha belakang'], period: 2400, hi: ['legs'],
     frames: [{ t: -90, h: -90, a1: [90, 90], l1: [140, 15, 90], ax: 128 }, { t: -62, h: -70, a1: [95, 92], l1: [100, 4, 90], ax: 128 }],
-    steps: ['Lie on your back, knees bent, feet flat and hip-width.', 'Press your lower back gently into the floor.', 'Drive through the heels and lift the hips to a straight line.', 'Squeeze glutes for one second, lower slowly.'],
-    mistakes: ['Arching the lower back at the top', 'Pushing through the toes']
+    steps: ['Berbaring telentang, lutut ditekuk, telapak kaki rata selebar pinggul.', 'Tekan punggung bawah pelan ke lantai.', 'Dorong lewat tumit dan angkat pinggul sampai lurus satu garis.', 'Kencangkan bokong satu detik, turunkan pelan.'],
+    mistakes: ['Punggung bawah melengkung di atas', 'Mendorong lewat ujung jari kaki']
   },
   bench: {
-    label: 'Chest press', muscles: ['Chest', 'Triceps', 'Front shoulders'], period: 2600, hi: ['arms'], equipFromName: true,
+    label: 'Chest press', muscles: ['Dada', 'Trisep', 'Bahu depan'], period: 2600, hi: ['arms'], equipFromName: true,
     props: [{ type: 'rect', x: 30, y: 146, w: 92, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 40, y1: 153, x2: 40, y2: FX_GROUND }, { type: 'line', x1: 112, y1: 153, x2: 112, y2: FX_GROUND }, { type: 'bb', front: true }],
     frames: [{ t: -90, h: -95, a1: [180, 180], l1: [80, 0, 90], anchor: 'hip', ax: 96, ay: 140 }, { t: -90, h: -95, a1: [62, 175], l1: [80, 0, 90], anchor: 'hip', ax: 96, ay: 140 }],
-    steps: ['Lie with eyes under the bar, feet flat on the floor.', 'Squeeze shoulder blades together and down.', 'Lower to the middle of the chest with elbows about 45 degrees.', 'Press up and slightly back over the shoulders.'],
-    mistakes: ['Elbows flared to 90 degrees', 'Bouncing off the chest', 'Hips lifting off the bench']
+    steps: ['Berbaring dengan mata tepat di bawah bar, telapak kaki rata di lantai.', 'Rapatkan tulang belikat dan tarik ke bawah.', 'Turunkan ke tengah dada dengan siku sekitar 45 derajat.', 'Dorong ke atas dan sedikit ke belakang di atas bahu.'],
+    mistakes: ['Siku terbuka sampai 90 derajat', 'Memantulkan beban dari dada', 'Pinggul terangkat dari bangku']
   },
   pushup: {
-    label: 'Push-up', muscles: ['Chest', 'Triceps', 'Core'], period: 2400, hi: ['arms', 'torso'],
+    label: 'Push-up', muscles: ['Dada', 'Trisep', 'Core'], period: 2400, hi: ['arms', 'torso'],
     frames: [{ t: 110, h: 108, a1: [0, 0], l1: [-70, -70, 10], anchor: 'hands', ax: 140 }, { t: 104, h: 102, a1: [-45, 30], l1: [-76, -76, 10], anchor: 'hands', ax: 140 }],
-    steps: ['Hands slightly wider than shoulders, body in one straight line.', 'Squeeze glutes and brace the core.', 'Lower the chest toward the floor with elbows about 45 degrees.', 'Push the floor away to the top.'],
-    mistakes: ['Hips sagging', 'Head dropping first', 'Half reps']
+    steps: ['Tangan sedikit lebih lebar dari bahu, badan lurus satu garis.', 'Kencangkan bokong dan kunci core.', 'Turunkan dada ke arah lantai dengan siku sekitar 45 derajat.', 'Dorong lantai menjauh sampai ke atas.'],
+    mistakes: ['Pinggul melorot', 'Kepala turun duluan', 'Repetisi setengah']
   },
   ohpress: {
-    label: 'Overhead press', muscles: ['Shoulders', 'Triceps', 'Core'], period: 2400, hi: ['arms'], props: [{ type: 'db', front: true }],
+    label: 'Overhead press', muscles: ['Bahu', 'Trisep', 'Core'], period: 2400, hi: ['arms'], props: [{ type: 'db', front: true }],
     frames: [{ t: 180, a1: [28, 172], a2: [24, 170], l1: [0, 0, 90], ax: 96 }, { t: 182, a1: [176, 178], a2: [172, 176], l1: [0, 0, 90], ax: 96 }],
-    steps: ['Weights at shoulder height, palms forward.', 'Ribs down and glutes tight to protect the lower back.', 'Press straight up until arms are by your ears.', 'Lower under control to the shoulders.'],
-    mistakes: ['Arching the lower back', 'Pressing forward instead of up']
+    steps: ['Beban setinggi bahu, telapak tangan menghadap depan.', 'Rusuk turun dan bokong kencang untuk melindungi punggung bawah.', 'Dorong lurus ke atas sampai lengan di samping telinga.', 'Turunkan ke bahu dengan terkontrol.'],
+    mistakes: ['Punggung bawah melengkung', 'Mendorong ke depan, bukan ke atas']
   },
   pulldown: {
-    label: 'Lat pulldown', muscles: ['Lats', 'Upper back', 'Biceps'], period: 2600, hi: ['arms', 'torso'],
+    label: 'Lat pulldown', muscles: ['Lats', 'Punggung atas', 'Bisep'], period: 2600, hi: ['arms', 'torso'],
     props: [{ type: 'rect', x: 66, y: 146, w: 46, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 88, y1: 153, x2: 88, y2: FX_GROUND }, { type: 'line', x1: 96, y1: 14, x2: 150, y2: 14, w: 4 }, { type: 'line', x1: 150, y1: 14, x2: 150, y2: FX_GROUND, w: 6 }, { type: 'rect', x: 116, y: 128, w: 16, h: 6, fill: '#52525b' }, { type: 'cable', x: 96, y: 14 }],
     frames: [{ t: 186, a1: [168, 172], l1: [90, 0, 90], anchor: 'hip', ax: 90, ay: 140 }, { t: 192, a1: [25, 165], l1: [90, 0, 90], anchor: 'hip', ax: 90, ay: 140 }],
-    steps: ['Thighs locked under the pad, grip slightly wider than shoulders.', 'Lean back a little and lift the chest.', 'Pull the bar to the upper chest, driving elbows down.', 'Let the bar rise slowly until the arms are straight.'],
-    mistakes: ['Pulling behind the neck', 'Swinging the body', 'Shrugging the shoulders']
+    steps: ['Paha terkunci di bawah bantalan, genggaman sedikit lebih lebar dari bahu.', 'Condong sedikit ke belakang dan angkat dada.', 'Tarik bar ke dada atas sambil mendorong siku ke bawah.', 'Biarkan bar naik pelan sampai lengan lurus.'],
+    mistakes: ['Menarik ke belakang leher', 'Mengayun badan', 'Bahu terangkat']
   },
   pullup: {
-    label: 'Pull-up', muscles: ['Lats', 'Biceps', 'Core'], period: 2600, hi: ['arms'], props: [{ type: 'bar', x: 100, y: 8 }],
+    label: 'Pull-up', muscles: ['Lats', 'Bisep', 'Core'], period: 2600, hi: ['arms'], props: [{ type: 'bar', x: 100, y: 8 }],
     frames: [{ t: 180, a1: [180, 180], l1: [8, -25, 60], anchor: 'hands', ax: 100, ay: 8 }, { t: 178, a1: [18, 172], l1: [20, -35, 60], anchor: 'hands', ax: 100, ay: 8 }],
-    steps: ['Hang with straight arms and shoulders engaged.', 'Pull your elbows down toward your ribs.', 'Bring your chin over the bar.', 'Lower all the way down under control.'],
-    mistakes: ['Kicking the legs', 'Half reps without full hang']
+    steps: ['Menggantung dengan lengan lurus dan bahu aktif.', 'Tarik siku turun ke arah rusuk.', 'Bawa dagu melewati bar.', 'Turun sampai bawah dengan terkontrol.'],
+    mistakes: ['Menendang-nendang kaki', 'Repetisi setengah tanpa menggantung penuh']
   },
   seatedrow: {
-    label: 'Seated row', muscles: ['Upper back', 'Lats', 'Biceps'], period: 2600, hi: ['arms', 'torso'],
+    label: 'Seated row', muscles: ['Punggung atas', 'Lats', 'Bisep'], period: 2600, hi: ['arms', 'torso'],
     props: [{ type: 'rect', x: 58, y: 154, w: 46, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 80, y1: 161, x2: 80, y2: FX_GROUND }, { type: 'line', x1: 158, y1: 128, x2: 158, y2: 162, w: 5 }, { type: 'line', x1: 170, y1: 100, x2: 170, y2: FX_GROUND, w: 6 }, { type: 'cable', x: 166, y: 108 }],
     frames: [{ t: 162, h: 165, a1: [88, 90], l1: [100, 80, 170], anchor: 'hip', ax: 82, ay: 150 }, { t: 186, a1: [-35, 80], l1: [100, 80, 170], anchor: 'hip', ax: 82, ay: 150 }],
-    steps: ['Sit tall with knees slightly bent.', 'Start the pull by squeezing the shoulder blades together.', 'Pull the handle to your lower ribs, elbows close.', 'Reach forward slowly without rounding.'],
-    mistakes: ['Rocking the torso back and forth', 'Shrugging', 'Rounding the back on the stretch']
+    steps: ['Duduk tegak dengan lutut sedikit ditekuk.', 'Mulai tarikan dengan merapatkan tulang belikat.', 'Tarik pegangan ke rusuk bawah, siku dekat badan.', 'Julurkan ke depan pelan tanpa membulatkan punggung.'],
+    mistakes: ['Badan mengayun maju-mundur', 'Bahu terangkat', 'Punggung membulat saat posisi tarik']
   },
   bentrow: {
-    label: 'Bent-over row', muscles: ['Upper back', 'Lats', 'Rear shoulders'], period: 2400, hi: ['arms', 'torso'], props: [{ type: 'db', front: true }], equipFromName: true,
+    label: 'Bent-over row', muscles: ['Punggung atas', 'Lats', 'Bahu belakang'], period: 2400, hi: ['arms', 'torso'], props: [{ type: 'db', front: true }], equipFromName: true,
     frames: [{ t: 112, h: 118, a1: [0, 0], a2: [-3, -3], l1: [20, -8, 90], ax: 96 }, { t: 112, h: 118, a1: [-100, -5], a2: [-96, -6], l1: [20, -8, 90], ax: 96 }],
-    steps: ['Hinge forward with a flat back, knees soft.', 'Let the weights hang under your shoulders.', 'Pull the elbows back toward your hips.', 'Lower slowly to a full stretch.'],
-    mistakes: ['Standing up as you pull', 'Rounding the back', 'Jerking the weight']
+    steps: ['Condongkan badan dengan punggung lurus, lutut sedikit ditekuk.', 'Biarkan beban menggantung di bawah bahu.', 'Tarik siku ke belakang ke arah pinggul.', 'Turunkan pelan sampai teregang penuh.'],
+    mistakes: ['Berdiri saat menarik', 'Punggung membulat', 'Menyentak beban']
   },
   curl: {
-    label: 'Biceps curl', muscles: ['Biceps', 'Forearms'], period: 2200, hi: ['arms'], props: [{ type: 'db', front: true }],
+    label: 'Biceps curl', muscles: ['Bisep', 'Lengan bawah'], period: 2200, hi: ['arms'], props: [{ type: 'db', front: true }],
     frames: [{ t: 180, a1: [4, 4], a2: [-2, -2], l1: [0, 0, 90], ax: 96 }, { t: 180, a1: [8, 162], a2: [2, 158], l1: [0, 0, 90], ax: 96 }],
-    steps: ['Stand tall, elbows by your sides.', 'Curl the weight up without moving the elbows forward.', 'Squeeze at the top.', 'Lower slowly to straight arms.'],
-    mistakes: ['Swinging the hips', 'Elbows drifting forward']
+    steps: ['Berdiri tegak, siku di samping badan.', 'Angkat beban dengan menekuk siku tanpa memajukan siku.', 'Kencangkan di atas.', 'Turunkan pelan sampai lengan lurus.'],
+    mistakes: ['Mengayun pinggul', 'Siku bergeser ke depan']
   },
   pushdown: {
-    label: 'Triceps pushdown', muscles: ['Triceps'], period: 2200, hi: ['arms'],
+    label: 'Triceps pushdown', muscles: ['Trisep'], period: 2200, hi: ['arms'],
     props: [{ type: 'line', x1: 136, y1: 20, x2: 136, y2: FX_GROUND, w: 6 }, { type: 'cable', x: 130, y: 28 }],
     frames: [{ t: 172, a1: [8, 150], a2: [4, 146], l1: [0, 0, 90], ax: 86 }, { t: 172, a1: [6, 10], a2: [2, 6], l1: [0, 0, 90], ax: 86 }],
-    steps: ['Stand close to the cable, slight forward lean.', 'Pin elbows to your sides.', 'Push down until the arms are straight.', 'Let the hands rise only to chest height.'],
-    mistakes: ['Elbows moving forward', 'Using body weight to push']
+    steps: ['Berdiri dekat kabel, badan sedikit condong ke depan.', 'Tempelkan siku di samping badan.', 'Dorong ke bawah sampai lengan lurus.', 'Biarkan tangan naik hanya sampai setinggi dada.'],
+    mistakes: ['Siku bergerak ke depan', 'Memakai berat badan untuk mendorong']
   },
   ohtri: {
-    label: 'Overhead triceps extension', muscles: ['Triceps'], period: 2400, hi: ['arms'], props: [{ type: 'db1', front: true }],
+    label: 'Overhead triceps extension', muscles: ['Trisep'], period: 2400, hi: ['arms'], props: [{ type: 'db1', front: true }],
     frames: [{ t: 182, a1: [172, -15], l1: [0, 0, 90], ax: 96 }, { t: 182, a1: [172, 176], l1: [0, 0, 90], ax: 96 }],
-    steps: ['Hold the weight overhead with elbows pointing up.', 'Lower it behind your head by bending only the elbows.', 'Feel the stretch, then extend back up.', 'Keep ribs down the whole time.'],
-    mistakes: ['Elbows flaring wide', 'Arching the back']
+    steps: ['Pegang beban di atas kepala dengan siku menghadap ke atas.', 'Turunkan ke belakang kepala hanya dengan menekuk siku.', 'Rasakan regangannya, lalu luruskan kembali ke atas.', 'Jaga rusuk tetap turun sepanjang gerakan.'],
+    mistakes: ['Siku terbuka lebar', 'Punggung melengkung']
   },
   lateral: {
-    label: 'Lateral raise', muscles: ['Side shoulders'], period: 2400, hi: ['arms'], props: [{ type: 'db', front: true }],
+    label: 'Lateral raise', muscles: ['Bahu samping'], period: 2400, hi: ['arms'], props: [{ type: 'db', front: true }],
     frames: [{ view: 'front', a1: [10, 12], l1: [3, 0], ax: 100 }, { view: 'front', a1: [86, 90], l1: [3, 0], ax: 100 }],
-    steps: ['Stand tall with a slight bend in the elbows.', 'Raise the arms out to the sides, leading with the elbows.', 'Stop at shoulder height.', 'Lower slowly, do not shrug.'],
-    mistakes: ['Shrugging the traps', 'Swinging the weights up', 'Lifting above shoulder height']
+    steps: ['Berdiri tegak dengan siku sedikit ditekuk.', 'Angkat lengan ke samping, siku yang memimpin.', 'Berhenti setinggi bahu.', 'Turunkan pelan, jangan angkat bahu.'],
+    mistakes: ['Mengangkat bahu (trapezius)', 'Mengayun beban ke atas', 'Mengangkat lebih tinggi dari bahu']
   },
   fly: {
-    label: 'Chest fly', muscles: ['Chest', 'Front shoulders'], period: 2600, hi: ['arms'],
+    label: 'Chest fly', muscles: ['Dada', 'Bahu depan'], period: 2600, hi: ['arms'],
     frames: [{ view: 'front', a1: [92, 96], as: [1, 1], l1: [3, 0], ax: 100 }, { view: 'front', a1: [92, 96], as: [0.4, -0.85], l1: [3, 0], ax: 100 }],
-    steps: ['Sit or stand tall, chest up, slight bend in the elbows.', 'Open the arms until you feel a stretch across the chest.', 'Bring the hands together in a big hugging motion.', 'Squeeze the chest, then open slowly.'],
-    mistakes: ['Bending the elbows into a press', 'Going too deep into the shoulder']
+    steps: ['Duduk atau berdiri tegak, dada naik, siku sedikit ditekuk.', 'Buka lengan sampai dada terasa teregang.', 'Satukan tangan seperti gerakan memeluk besar.', 'Kencangkan dada, lalu buka pelan.'],
+    mistakes: ['Menekuk siku sampai jadi gerakan press', 'Turun terlalu dalam sampai membebani bahu']
   },
   facepull: {
-    label: 'Face pull / rear delts', muscles: ['Rear shoulders', 'Upper back', 'Rotator cuff'], period: 2400, hi: ['arms'],
+    label: 'Face pull / bahu belakang', muscles: ['Bahu belakang', 'Punggung atas', 'Rotator cuff'], period: 2400, hi: ['arms'],
     props: [{ type: 'line', x1: 176, y1: 40, x2: 176, y2: FX_GROUND, w: 6 }, { type: 'cable', x: 170, y: 72 }],
     frames: [{ t: 184, a1: [84, 88], l1: [0, 0, 90], ax: 84 }, { t: 186, a1: [-95, 165], l1: [0, 0, 90], ax: 84 }],
-    steps: ['Cable at face height, rope in both hands.', 'Pull toward your forehead, elbows high.', 'Rotate the hands back at the end.', 'Return slowly with straight arms.'],
-    mistakes: ['Elbows dropping low', 'Leaning back to cheat']
+    steps: ['Kabel setinggi wajah, tali dipegang kedua tangan.', 'Tarik ke arah dahi, siku tinggi.', 'Putar tangan ke belakang di akhir tarikan.', 'Kembali pelan sampai lengan lurus.'],
+    mistakes: ['Siku turun terlalu rendah', 'Condong ke belakang untuk curang']
   },
   crunch: {
-    label: 'Crunch', muscles: ['Abs'], period: 2200, hi: ['torso'],
+    label: 'Crunch', muscles: ['Perut'], period: 2200, hi: ['torso'],
     frames: [{ t: -90, h: -92, a1: [-150, -60], l1: [140, 15, 90], anchor: 'hip', ax: 112, ay: 178 }, { t: -122, h: -132, a1: [-168, -75], l1: [140, 15, 90], anchor: 'hip', ax: 112, ay: 178 }],
-    steps: ['Lie on your back, knees bent, hands lightly by your head.', 'Exhale and curl your ribs toward your pelvis.', 'Lift the shoulder blades off the floor.', 'Lower slowly without relaxing completely.'],
-    mistakes: ['Pulling on the neck', 'Using momentum']
+    steps: ['Berbaring telentang, lutut ditekuk, tangan ringan di samping kepala.', 'Buang napas dan gulung rusuk ke arah panggul.', 'Angkat tulang belikat dari lantai.', 'Turunkan pelan tanpa rileks sepenuhnya.'],
+    mistakes: ['Menarik leher', 'Memakai momentum']
   },
   legraise: {
-    label: 'Hanging leg raise', muscles: ['Abs', 'Hip flexors'], period: 2600, hi: ['legs', 'torso'], props: [{ type: 'bar', x: 100, y: 8 }],
+    label: 'Hanging leg raise', muscles: ['Perut', 'Fleksor pinggul'], period: 2600, hi: ['legs', 'torso'], props: [{ type: 'bar', x: 100, y: 8 }],
     frames: [{ t: 180, a1: [180, 180], l1: [2, 0, 40], anchor: 'hands', ax: 100, ay: 8 }, { t: 176, a1: [178, 180], l1: [88, 92, 170], anchor: 'hands', ax: 100, ay: 8 }],
-    steps: ['Hang from the bar with shoulders engaged.', 'Brace and lift the legs by tilting the pelvis up.', 'Raise to hip height or higher.', 'Lower slowly without swinging.'],
-    mistakes: ['Swinging', 'Only lifting with the hip flexors']
+    steps: ['Menggantung di bar dengan bahu aktif.', 'Kunci perut dan angkat kaki dengan memiringkan panggul ke atas.', 'Angkat setinggi pinggul atau lebih.', 'Turunkan pelan tanpa berayun.'],
+    mistakes: ['Berayun', 'Hanya mengangkat dengan fleksor pinggul']
   },
   plank: {
-    label: 'Plank', muscles: ['Core', 'Shoulders', 'Glutes'], period: 3000, hi: ['torso'], hold: true,
+    label: 'Plank', muscles: ['Core', 'Bahu', 'Bokong'], period: 3000, hi: ['torso'], hold: true,
     frames: [{ t: 97, h: 100, a1: [0, 90], l1: [-83, -83, 8], anchor: 'ground', ax: 92 }, { t: 98.5, h: 101, a1: [0, 90], l1: [-82, -82, 8], anchor: 'ground', ax: 92 }],
-    steps: ['Elbows under the shoulders, forearms on the floor.', 'Squeeze glutes and brace like bracing for a punch.', 'Keep one straight line from head to heels.', 'Breathe slowly and hold for the target time.'],
-    mistakes: ['Hips sagging', 'Hips piked up high', 'Holding the breath']
+    steps: ['Siku di bawah bahu, lengan bawah di lantai.', 'Kencangkan bokong dan kunci perut seperti mau menahan pukulan.', 'Jaga satu garis lurus dari kepala sampai tumit.', 'Napas pelan dan tahan sesuai target waktu.'],
+    mistakes: ['Pinggul melorot', 'Pinggul terangkat terlalu tinggi', 'Menahan napas']
   },
   backext: {
-    label: 'Back extension', muscles: ['Lower back', 'Glutes', 'Hamstrings'], period: 2600, hi: ['torso', 'legs'],
+    label: 'Back extension', muscles: ['Punggung bawah', 'Bokong', 'Paha belakang'], period: 2600, hi: ['torso', 'legs'],
     props: [{ type: 'line', x1: 101, y1: 126, x2: 64, y2: 163, w: 9 }, { type: 'line', x1: 64, y1: 163, x2: 58, y2: FX_GROUND, w: 4 }, { type: 'line', x1: 101, y1: 126, x2: 112, y2: FX_GROUND, w: 4 }],
     frames: [{ t: 40, h: 30, a1: fxCross(40), l1: [-45, -45, 45], anchor: 'hip', ax: 95, ay: 120 }, { t: 135, h: 140, a1: fxCross(135), l1: [-45, -45, 45], anchor: 'hip', ax: 95, ay: 120 }],
-    steps: ['Pad just below the hip bones, feet locked in.', 'Lower the torso by hinging at the hips.', 'Squeeze glutes to lift back to a straight line.', 'Stop at neutral; do not over-arch.'],
-    mistakes: ['Hyperextending at the top', 'Jerking up quickly']
+    steps: ['Bantalan tepat di bawah tulang pinggul, kaki terkunci.', 'Turunkan badan dengan menekuk di pinggul.', 'Kencangkan bokong untuk naik kembali sampai lurus.', 'Berhenti di posisi netral; jangan melengkung berlebihan.'],
+    mistakes: ['Melengkung berlebihan di atas', 'Menyentak naik terlalu cepat']
   },
   legext: {
-    label: 'Leg extension', muscles: ['Quads'], period: 2400, hi: ['legs'],
+    label: 'Leg extension', muscles: ['Paha depan'], period: 2400, hi: ['legs'],
     props: [{ type: 'rect', x: 56, y: 146, w: 50, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 60, y1: 146, x2: 60, y2: 96, w: 8 }, { type: 'line', x1: 80, y1: 153, x2: 80, y2: FX_GROUND }, { type: 'pad', at: 'ankle', dx: 5, dy: 0, front: true }],
     frames: [{ t: 182, a1: [20, 60], l1: [90, 5, 90], anchor: 'hip', ax: 78, ay: 140 }, { t: 182, a1: [20, 60], l1: [92, 88, 175], anchor: 'hip', ax: 78, ay: 140 }],
-    steps: ['Knees line up with the machine pivot.', 'Hold the handles and sit tall.', 'Straighten the legs fully and squeeze the quads.', 'Lower slowly.'],
-    mistakes: ['Kicking up with momentum', 'Hips lifting off the seat']
+    steps: ['Lutut sejajar dengan poros mesin.', 'Pegang handle dan duduk tegak.', 'Luruskan kaki sepenuhnya dan kencangkan paha depan.', 'Turunkan pelan.'],
+    mistakes: ['Menendang ke atas pakai momentum', 'Pinggul terangkat dari kursi']
   },
   legcurl: {
-    label: 'Leg curl', muscles: ['Hamstrings'], period: 2400, hi: ['legs'],
+    label: 'Leg curl', muscles: ['Paha belakang'], period: 2400, hi: ['legs'],
     props: [{ type: 'rect', x: 56, y: 146, w: 50, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 60, y1: 146, x2: 60, y2: 96, w: 8 }, { type: 'line', x1: 80, y1: 153, x2: 80, y2: FX_GROUND }, { type: 'pad', at: 'ankle', dx: 0, dy: 6, front: true }],
     frames: [{ t: 182, a1: [20, 60], l1: [90, 85, 175], anchor: 'hip', ax: 78, ay: 140 }, { t: 182, a1: [20, 60], l1: [90, -20, 70], anchor: 'hip', ax: 78, ay: 140 }],
-    steps: ['Knees line up with the pivot, pad above the heels.', 'Curl the heels down and back.', 'Pause one second at full bend.', 'Return slowly to straight legs.'],
-    mistakes: ['Hips lifting', 'Letting the weight drop back']
+    steps: ['Lutut sejajar dengan poros, bantalan di atas tumit.', 'Tekuk tumit ke bawah dan ke belakang.', 'Tahan satu detik saat tertekuk penuh.', 'Kembali pelan sampai kaki lurus.'],
+    mistakes: ['Pinggul terangkat', 'Membiarkan beban jatuh kembali']
   },
   lyingcurl: {
-    label: 'Lying leg curl', muscles: ['Hamstrings'], period: 2400, hi: ['legs'],
+    label: 'Lying leg curl', muscles: ['Paha belakang'], period: 2400, hi: ['legs'],
     props: [{ type: 'rect', x: 26, y: 154, w: 140, h: 7, fill: '#3f3f46' }, { type: 'line', x1: 40, y1: 161, x2: 40, y2: FX_GROUND }, { type: 'line', x1: 150, y1: 161, x2: 150, y2: FX_GROUND }],
     frames: [{ t: 90, h: 95, a1: [30, 60], l1: [-90, -90, 0], anchor: 'hip', ax: 102, ay: 148 }, { t: 90, h: 95, a1: [30, 60], l1: [-90, -190, -100], anchor: 'hip', ax: 102, ay: 148 }],
-    steps: ['Lie face down, knees just off the bench edge.', 'Curl the heels toward your glutes.', 'Keep the hips pressed into the pad.', 'Lower slowly.'],
-    mistakes: ['Hips lifting off the pad', 'Swinging the weight']
+    steps: ['Berbaring tengkurap, lutut tepat di luar ujung bangku.', 'Tekuk tumit ke arah bokong.', 'Jaga pinggul tetap menekan bantalan.', 'Turunkan pelan.'],
+    mistakes: ['Pinggul terangkat dari bantalan', 'Mengayun beban']
   },
   calf: {
-    label: 'Calf raise', muscles: ['Calves'], period: 2000, hi: ['legs'],
+    label: 'Calf raise', muscles: ['Betis'], period: 2000, hi: ['legs'],
     frames: [{ t: 180, a1: [0, 0], a2: [-2, -2], l1: [0, 0, 90], anchor: 'ground', ax: 96 }, { t: 180, a1: [0, 0], a2: [-2, -2], l1: [0, 0, 35], anchor: 'ground', ax: 96 }],
-    steps: ['Stand on the balls of your feet.', 'Rise as high as you can.', 'Pause one second at the top.', 'Lower all the way for a full stretch.'],
-    mistakes: ['Bouncing', 'Bending the knees to cheat']
+    steps: ['Berdiri bertumpu pada telapak kaki bagian depan.', 'Jinjit setinggi mungkin.', 'Tahan satu detik di atas.', 'Turunkan sampai bawah untuk regangan penuh.'],
+    mistakes: ['Memantul', 'Menekuk lutut untuk curang']
   },
   abduct: {
-    label: 'Hip abduction', muscles: ['Outer glutes'], period: 2400, hi: ['legs'],
+    label: 'Hip abduction', muscles: ['Bokong samping'], period: 2400, hi: ['legs'],
     props: [{ type: 'rect', x: 68, y: 140, w: 64, h: 8, fill: '#3f3f46' }, { type: 'line', x1: 100, y1: 148, x2: 100, y2: FX_GROUND }],
     frames: [{ view: 'front', a1: [20, 10], l1: [12, 0], ls: [0.75, 1], anchor: 'hip', ax: 100, ay: 132 }, { view: 'front', a1: [20, 10], l1: [52, 0], ls: [0.75, 1], anchor: 'hip', ax: 100, ay: 132 }],
-    steps: ['Sit tall with the pads on the outside of your knees.', 'Push the knees outward.', 'Hold one second when fully open.', 'Return slowly.'],
-    mistakes: ['Leaning forward and back to cheat', 'Letting the weight slam back']
+    steps: ['Duduk tegak dengan bantalan di sisi luar lutut.', 'Dorong lutut ke arah luar.', 'Tahan satu detik saat terbuka penuh.', 'Kembali pelan.'],
+    mistakes: ['Condong maju-mundur untuk curang', 'Membiarkan beban terbanting kembali']
   },
   run: {
-    label: 'Running', muscles: ['Legs', 'Heart & lungs'], period: 760, mode: 'cycle', linear: true, hi: ['legs'],
+    label: 'Lari', muscles: ['Kaki', 'Jantung & paru'], period: 760, mode: 'cycle', linear: true, hi: ['legs'],
     frames: (function () {
       var f1 = { t: 170, h: 172, a1: [-40, 40], a2: [40, 130], l1: [32, 4, 90], l2: [-28, -70, 40], anchor: 'ground', ax: 96 };
       var f2 = { t: 170, h: 172, a1: [0, 80], a2: [0, 80], l1: [-5, -8, 90], l2: [60, -25, 70], anchor: 'ground', ax: 96 };
       return [f1, f2, fxSwap(f1), fxSwap(f2)];
     })(),
-    steps: ['Run tall with a slight forward lean from the ankles.', 'Land with the foot under your hips, not far in front.', 'Relaxed shoulders, arms swing front to back.', 'Hold an even pace you can repeat on every interval.'],
-    mistakes: ['Overstriding (heel far ahead)', 'Starting the first rep too fast']
+    steps: ['Lari dengan badan tegak, sedikit condong ke depan dari pergelangan kaki.', 'Mendarat dengan kaki di bawah pinggul, bukan jauh di depan.', 'Bahu rileks, lengan berayun depan-belakang.', 'Jaga pace stabil yang bisa diulang di setiap interval.'],
+    mistakes: ['Langkah terlalu panjang (tumit jauh di depan)', 'Repetisi pertama terlalu cepat']
   },
   carry: {
-    label: 'Farmers carry', muscles: ['Grip', 'Core', 'Traps'], period: 1100, mode: 'cycle', linear: true, hi: ['arms', 'torso'], props: [{ type: 'carry', front: true }],
+    label: 'Farmers carry', muscles: ['Genggaman', 'Core', 'Trapezius'], period: 1100, mode: 'cycle', linear: true, hi: ['arms', 'torso'], props: [{ type: 'carry', front: true }],
     frames: (function () {
       var f1 = { t: 180, a1: [0, 0], a2: [-2, -2], l1: [22, 6, 90], l2: [-18, -22, 70], anchor: 'ground', ax: 96 };
       var f2 = { t: 180, a1: [0, 0], a2: [-2, -2], l1: [0, 0, 90], l2: [14, -30, 85], anchor: 'ground', ax: 96 };
       return [f1, f2, fxSwap(f1), fxSwap(f2)];
     })(),
-    steps: ['Pick up the weights with a flat back.', 'Stand tall, shoulders down and back.', 'Walk with quick, short steps.', 'Squeeze the handles hard the whole way.'],
-    mistakes: ['Leaning to one side', 'Shoulders rounding forward']
+    steps: ['Angkat beban dengan punggung lurus.', 'Berdiri tegak, bahu turun dan ke belakang.', 'Berjalan dengan langkah pendek dan cepat.', 'Genggam pegangan dengan kuat sepanjang jalan.'],
+    mistakes: ['Badan miring ke satu sisi', 'Bahu membulat ke depan']
   },
   skierg: {
-    label: 'SkiErg', muscles: ['Lats', 'Core', 'Triceps'], period: 1500, hi: ['arms', 'torso'], props: [{ type: 'skierg' }, { type: 'cords', x: 150, y: 6 }],
+    label: 'SkiErg', muscles: ['Lats', 'Core', 'Trisep'], period: 1500, hi: ['arms', 'torso'], props: [{ type: 'skierg' }, { type: 'cords', x: 150, y: 6 }],
     frames: [{ t: 178, a1: [168, 174], a2: [164, 170], l1: [0, 0, 90], ax: 88 }, { t: 118, h: 125, a1: [-10, -20], a2: [-14, -24], l1: [38, -18, 90], ax: 88 }],
-    steps: ['Stand tall with handles high and arms almost straight.', 'Drive down with the lats while hinging at the hips.', 'Finish with hands past the knees.', 'Return tall and reach high again.'],
-    mistakes: ['Only pulling with the arms', 'Squatting deep instead of hinging']
+    steps: ['Berdiri tegak dengan pegangan di atas dan lengan hampir lurus.', 'Tarik turun dengan lats sambil menekuk di pinggul.', 'Selesaikan dengan tangan melewati lutut.', 'Kembali tegak dan raih ke atas lagi.'],
+    mistakes: ['Hanya menarik dengan lengan', 'Squat terlalu dalam, bukan hinge']
   },
   sledpush: {
-    label: 'Sled push', muscles: ['Quads', 'Glutes', 'Calves'], period: 1000, mode: 'cycle', hi: ['legs'], props: [{ type: 'sled', front: true }],
+    label: 'Sled push', muscles: ['Paha depan', 'Bokong', 'Betis'], period: 1000, mode: 'cycle', hi: ['legs'], props: [{ type: 'sled', front: true }],
     frames: (function () {
       var f1 = { t: 118, h: 110, a1: [72, 78], a2: [70, 76], l1: [45, -8, 90], l2: [-40, -30, 70], anchor: 'ground', ax: 52 };
       return [f1, fxSwap(f1)];
     })(),
-    steps: ['Hands on the poles, arms locked or slightly bent.', 'Lean in low so your body forms a straight line.', 'Drive with short, powerful steps on the balls of the feet.', 'Keep pushing through the end line.'],
-    mistakes: ['Standing too upright', 'Long, slow strides']
+    steps: ['Tangan di tiang sled, lengan terkunci atau sedikit ditekuk.', 'Condong rendah sampai badan membentuk garis lurus.', 'Dorong dengan langkah pendek dan kuat bertumpu di telapak kaki depan.', 'Terus dorong sampai melewati garis akhir.'],
+    mistakes: ['Badan terlalu tegak', 'Langkah panjang dan lambat']
   },
   sledpull: {
-    label: 'Sled pull', muscles: ['Back', 'Biceps', 'Grip', 'Legs'], period: 1100, mode: 'cycle', hi: ['arms', 'torso'], props: [{ type: 'sledpull' }],
+    label: 'Sled pull', muscles: ['Punggung', 'Bisep', 'Genggaman', 'Kaki'], period: 1100, mode: 'cycle', hi: ['arms', 'torso'], props: [{ type: 'sledpull' }],
     frames: [{ t: 192, h: 186, a1: [85, 88], a2: [-30, 70], l1: [25, -20, 90], l2: [-12, -12, 90], ax: 64 }, { t: 192, h: 186, a1: [-30, 70], a2: [85, 88], l1: [25, -20, 90], l2: [-12, -12, 90], ax: 64 }],
-    steps: ['Athletic stance, sit back slightly.', 'Reach forward and grab the rope.', 'Pull hand over hand using your back and legs.', 'Keep the rope tight so the sled keeps moving.'],
-    mistakes: ['Pulling with arms only', 'Standing up straight']
+    steps: ['Kuda-kuda atletis, duduk sedikit ke belakang.', 'Julurkan tangan ke depan dan raih tali.', 'Tarik tangan bergantian memakai punggung dan kaki.', 'Jaga tali tetap tegang supaya sled terus bergerak.'],
+    mistakes: ['Menarik hanya dengan lengan', 'Berdiri terlalu tegak']
   },
   rowerg: {
-    label: 'Rowing erg', muscles: ['Legs', 'Back', 'Arms'], period: 2200, mode: 'cycle', hi: ['legs', 'arms'], props: [{ type: 'rower' }],
+    label: 'Mesin rowing', muscles: ['Kaki', 'Punggung', 'Lengan'], period: 2200, mode: 'cycle', hi: ['legs', 'arms'], props: [{ type: 'rower' }],
     frames: [
       { t: 150, h: 155, a1: [85, 88], anchor: 'hip', ax: 108, ay: 166, ik1: { a: 70, d: 44, bend: 1, ft: 175 } },
       { t: 200, h: 195, a1: [-40, 80], anchor: 'hip', ax: 70, ay: 166, ik1: { a: 88, d: 72, bend: 1, ft: 175 } },
       { t: 175, h: 175, a1: [80, 86], anchor: 'hip', ax: 76, ay: 166, ik1: { a: 86, d: 68, bend: 1, ft: 175 } }
     ],
-    steps: ['Catch: shins vertical, arms long, slight forward lean.', 'Drive with the legs first.', 'Then swing the body back and pull the handle to the ribs.', 'Return arms, body, then legs.'],
-    mistakes: ['Pulling with arms before the legs', 'Bending knees before the handle passes them']
+    steps: ['Posisi awal (catch): tulang kering tegak, lengan lurus, badan sedikit condong ke depan.', 'Dorong dengan kaki terlebih dulu.', 'Lalu ayun badan ke belakang dan tarik pegangan ke rusuk.', 'Kembali dengan urutan lengan, badan, lalu kaki.'],
+    mistakes: ['Menarik dengan lengan sebelum kaki mendorong', 'Menekuk lutut sebelum pegangan melewati lutut']
   },
   burpee: {
-    label: 'Burpee broad jump', muscles: ['Full body', 'Heart & lungs'], period: 3400, mode: 'cycle', hi: ['legs', 'arms'],
+    label: 'Burpee broad jump', muscles: ['Seluruh tubuh', 'Jantung & paru'], period: 3400, mode: 'cycle', hi: ['legs', 'arms'],
     frames: [
       { t: 180, a1: [5, 5], l1: [0, 0, 90], anchor: 'ground', ax: 92 },
       { t: 125, h: 130, a1: [0, 10], a2: [-4, 8], l1: [100, -30, 90], anchor: 'ground', ax: 92 },
@@ -11356,24 +11356,24 @@ var FX_MOVES = {
       { t: 160, h: 165, a1: [150, 160], a2: [140, 150], l1: [40, -40, 60], anchor: 'ground', ax: 92, lift: 26 },
       { t: 150, h: 160, a1: [60, 80], l1: [70, -25, 90], anchor: 'ground', ax: 92 }
     ],
-    steps: ['Drop down and place your hands on the floor.', 'Jump or step the feet back and lower your chest to the floor.', 'Push up and jump the feet forward to your hands.', 'Jump forward as far as you can and land softly.'],
-    mistakes: ['Not touching chest to floor', 'Landing with stiff legs']
+    steps: ['Turun dan letakkan tangan di lantai.', 'Lompat atau langkahkan kaki ke belakang dan turunkan dada ke lantai.', 'Dorong naik dan lompatkan kaki ke depan mendekati tangan.', 'Lompat ke depan sejauh mungkin dan mendarat lembut.'],
+    mistakes: ['Dada tidak menyentuh lantai', 'Mendarat dengan kaki kaku']
   },
   walk: {
-    label: 'Walking', muscles: ['Legs', 'Heart & lungs'], period: 1200, mode: 'cycle', linear: true, hi: ['legs'],
+    label: 'Jalan kaki', muscles: ['Kaki', 'Jantung & paru'], period: 1200, mode: 'cycle', linear: true, hi: ['legs'],
     frames: (function () {
       var f1 = { t: 178, a1: [-14, -6], a2: [14, 20], l1: [22, 6, 90], l2: [-18, -22, 70], anchor: 'ground', ax: 96 };
       var f2 = { t: 178, a1: [0, 2], a2: [0, 2], l1: [0, 0, 90], l2: [14, -30, 85], anchor: 'ground', ax: 96 };
       return [f1, f2, fxSwap(f1), fxSwap(f2)];
     })(),
-    steps: ['Walk tall at a pace where you can still talk.', 'Swing the arms naturally.', 'On a treadmill, use incline instead of holding the rails.', 'Breathe steadily through the nose if you can.'],
-    mistakes: ['Holding the handrails', 'Going so hard you cannot speak']
+    steps: ['Berjalan tegak dengan pace yang masih bisa sambil ngobrol.', 'Ayunkan lengan secara alami.', 'Di treadmill, pakai incline daripada berpegangan pada pegangan.', 'Bernapas stabil lewat hidung kalau bisa.'],
+    mistakes: ['Berpegangan pada pegangan treadmill', 'Terlalu berat sampai tidak bisa bicara']
   },
   generic: {
-    label: 'Movement', muscles: ['Full body'], period: 3200, hi: [],
+    label: 'Gerakan umum', muscles: ['Seluruh tubuh'], period: 3200, hi: [],
     frames: [{ view: 'front', a1: [12, 14], l1: [4, 0], ax: 100 }, { view: 'front', a1: [160, 170], l1: [4, 0], ax: 100 }],
-    steps: ['Set up in a stable, comfortable position.', 'Move slowly through a pain-free range.', 'Keep breathing; do not hold your breath.', 'Stop 1-3 reps before form breaks.'],
-    mistakes: ['Rushing the reps', 'Pushing through sharp pain']
+    steps: ['Ambil posisi yang stabil dan nyaman.', 'Bergerak pelan dalam rentang yang tidak nyeri.', 'Tetap bernapas; jangan menahan napas.', 'Berhenti 1-3 repetisi sebelum form rusak.'],
+    mistakes: ['Terburu-buru saat repetisi', 'Memaksakan diri saat nyeri tajam']
   }
 };
 
@@ -11506,25 +11506,25 @@ function openExerciseDemo(keyOrName, altName) {
   var name = altName || (info ? info.name : keyOrName);
   var m = fxMoveFor(name);
   var pat = m.pat;
-  var rirTxt = info && info.ex.rir && info.ex.rir !== '-' ? (/\d/.test(String(info.ex.rir)) ? ' · RIR ' + info.ex.rir : ' · ' + info.ex.rir + ' effort') : '';
-  var meta = info ? (info.ex.sets + ' sets · ' + info.ex.reps + rirTxt) : '';
+  var rirTxt = info && info.ex.rir && info.ex.rir !== '-' ? (/\d/.test(String(info.ex.rir)) ? ' · RIR ' + info.ex.rir : ' · intensitas ' + info.ex.rir) : '';
+  var meta = info ? (info.ex.sets + ' set · ' + info.ex.reps + rirTxt) : '';
   var cue = info && !altName ? info.note : (lookupExerciseCue(name) || '');
   var ov = fxEnsureOverlay('fxDemoOverlay');
-  var html = '<div class="fx-sheet" role="dialog" aria-modal="true" aria-label="How to do ' + esc(name) + '">';
+  var html = '<div class="fx-sheet" role="dialog" aria-modal="true" aria-label="Cara melakukan ' + esc(name) + '">';
   html += '<div class="fx-grabber"></div><div class="fx-sheet-head"><div><h3>' + esc(name) + '</h3>';
-  html += '<div class="fx-sub">' + esc(pat.label) + ' pattern' + (meta ? ' · ' + esc(meta) : '') + '</div></div>';
-  html += '<button class="fx-x" aria-label="Close" onclick="fxCloseOverlay(\'fxDemoOverlay\')">&times;</button></div>';
+  html += '<div class="fx-sub">Pola ' + esc(pat.label) + (meta ? ' · ' + esc(meta) : '') + '</div></div>';
+  html += '<button class="fx-x" aria-label="Tutup" onclick="fxCloseOverlay(\'fxDemoOverlay\')">&times;</button></div>';
   if (info && info.ss && !altName) {
     html += '<div class="fx-chips"><button class="fx-chip muscle" onclick="openExerciseDemo(\'' + esc(keyOrName) + '\')">A · ' + esc(info.name) + '</button>';
     html += '<button class="fx-chip" onclick="openExerciseDemo(\'' + esc(keyOrName) + '\', \'' + esc(info.ss).replace(/'/g, '&#39;') + '\')">B · ' + esc(info.ss) + '</button></div>';
   }
-  html += '<div class="fx-stage"><span class="fx-stage-tag">' + (pat.hold ? 'Hold position' : 'Demo · loop') + '</span><div id="fxDemoStage"></div>';
-  html += '<div class="fx-stage-ctrl"><button id="fxSlowBtn" onclick="fxToggleSlow()">0.5×</button><button id="fxPlayBtn" class="on" onclick="fxTogglePlay()">Pause</button></div></div>';
+  html += '<div class="fx-stage"><span class="fx-stage-tag">' + (pat.hold ? 'Tahan posisi' : 'Demo · berulang') + '</span><div id="fxDemoStage"></div>';
+  html += '<div class="fx-stage-ctrl"><button id="fxSlowBtn" onclick="fxToggleSlow()">0.5×</button><button id="fxPlayBtn" class="on" onclick="fxTogglePlay()">Jeda</button></div></div>';
   html += '<div class="fx-chips">' + pat.muscles.map(function (x) { return '<span class="fx-chip muscle">' + esc(x) + '</span>'; }).join('') + '</div>';
-  html += '<div class="fx-sec-title">How to do it</div><ol class="fx-steps">' + pat.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
-  if (cue) html += '<div class="fx-sec-title">Coach cue</div><div class="fx-cue">' + esc(cue) + '</div>';
-  html += '<div class="fx-sec-title">Avoid</div><ul class="fx-avoid">' + pat.mistakes.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
-  html += '<div class="fx-p-tip" style="margin-top:12px;color:var(--text-muted);font-size:0.72rem;">The figure shows the general movement pattern. Machine and equipment details vary; adjust to your setup and stop if anything hurts.</div>';
+  html += '<div class="fx-sec-title">Cara melakukan</div><ol class="fx-steps">' + pat.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+  if (cue) html += '<div class="fx-sec-title">Tips pelatih</div><div class="fx-cue">' + esc(cue) + '</div>';
+  html += '<div class="fx-sec-title">Hindari</div><ul class="fx-avoid">' + pat.mistakes.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>';
+  html += '<div class="fx-p-tip" style="margin-top:12px;color:var(--text-muted);font-size:0.72rem;">Animasi menunjukkan pola gerak secara umum. Detail mesin dan alat bisa berbeda; sesuaikan dengan alat yang kamu pakai dan berhenti kalau terasa sakit.</div>';
   html += '</div>';
   ov.innerHTML = html;
   ov.classList.add('open');
@@ -11537,7 +11537,7 @@ function fxTogglePlay() {
   if (!fxDemoPlayer) return;
   fxDemoPlayer.playing = !fxDemoPlayer.playing; fxDemoPlayer.lastNow = null;
   var b = document.getElementById('fxPlayBtn');
-  if (b) { b.textContent = fxDemoPlayer.playing ? 'Pause' : 'Play'; b.classList.toggle('on', fxDemoPlayer.playing); }
+  if (b) { b.textContent = fxDemoPlayer.playing ? 'Jeda' : 'Putar'; b.classList.toggle('on', fxDemoPlayer.playing); }
   fxTick();
 }
 function fxToggleSlow() {
@@ -11562,11 +11562,11 @@ function openPlanPicker() {
   var data = getData();
   var cur = getCurrentPlanId(data);
   var ov = fxEnsureOverlay('fxPlanOverlay');
-  var html = '<div class="fx-sheet" role="dialog" aria-modal="true" aria-label="Choose your plan"><div class="fx-grabber"></div>';
-  html += '<div class="fx-sheet-head"><div><h3>Choose your plan</h3><div class="fx-sub">Switching keeps your logged weights and body stats. This week\'s checkmarks start fresh.</div></div>';
-  html += '<button class="fx-x" aria-label="Close" onclick="fxCloseOverlay(\'fxPlanOverlay\')">&times;</button></div>';
+  var html = '<div class="fx-sheet" role="dialog" aria-modal="true" aria-label="Pilih plan"><div class="fx-grabber"></div>';
+  html += '<div class="fx-sheet-head"><div><h3>Pilih plan</h3><div class="fx-sub">Ganti plan tetap menyimpan catatan beban dan data tubuhmu. Centang minggu ini akan dimulai dari awal.</div></div>';
+  html += '<button class="fx-x" aria-label="Tutup" onclick="fxCloseOverlay(\'fxPlanOverlay\')">&times;</button></div>';
   html += fxPlanCardsHtml(cur, 'applyPlanChoice');
-  if (data.program && data.program.coachAssigned) html += '<div class="fx-p-tip">Your coach assigned your current program. Switching replaces it on this account.</div>';
+  if (data.program && data.program.coachAssigned) html += '<div class="fx-p-tip">Program saat ini diberikan oleh coach kamu. Ganti plan akan menggantinya di akun ini.</div>';
   html += '</div>';
   ov.innerHTML = html;
   ov.classList.add('open');
@@ -11593,14 +11593,14 @@ function applyPlanChoice(planId) {
   intake.gym = intake.location;
   if (planId === 'normal' && intake.experience === 'beginner') intake.experience = 'intermediate';
   var program;
-  try { program = buildPlanProgram(intake); } catch (e) { showToast('Could not build plan: ' + (e.message || e), true); return; }
+  try { program = buildPlanProgram(intake); } catch (e) { showToast('Gagal membuat plan: ' + (e.message || e), true); return; }
   data.program = program;
   data.checks = {};
   data.onboarded = true;
   saveData(data);
   fxCloseOverlay('fxPlanOverlay');
   bootApp();
-  showToast(PLAN_TYPES[planId].name + ' plan ready ✓');
+  showToast('Plan ' + PLAN_TYPES[planId].name + ' siap ✓');
 }
 
 /* ---------- Onboarding plan selection ---------- */
@@ -11621,7 +11621,7 @@ function fxQuickStart() {
   var weight = parseFloat((document.getElementById('onboardWeight') || {}).value || '');
   if (!(age >= 15 && age <= 85 && height >= 120 && height <= 230 && weight >= 35 && weight <= 250)) {
     var err = document.getElementById('onboardError1');
-    var msg = 'Enter your age (15-85), height (120-230 cm) and weight (35-250 kg) first.';
+    var msg = 'Isi dulu usia (15-85), tinggi (120-230 cm), dan berat badan (35-250 kg).';
     if (err) { err.textContent = msg; err.style.display = 'block'; } else showToast(msg, true);
     return;
   }
@@ -11634,19 +11634,19 @@ function fxInjectOnboarding() {
   if (typeof onboardIntake !== 'undefined' && !onboardIntake.plan) onboardIntake.plan = 'normal';
   var wrap = document.createElement('div');
   wrap.id = 'fxOnboardPlan'; wrap.className = 'fx-onboard-plan';
-  wrap.innerHTML = '<label>Choose your plan</label>' + fxPlanCardsHtml((typeof onboardIntake !== 'undefined' && onboardIntake.plan) || 'normal', 'fxSetOnboardPlan');
+  wrap.innerHTML = '<label>Pilih plan</label>' + fxPlanCardsHtml((typeof onboardIntake !== 'undefined' && onboardIntake.plan) || 'normal', 'fxSetOnboardPlan');
   step1.insertBefore(wrap, step1.firstChild);
   var actions = step1.querySelector('.wizard-actions');
   if (actions && !document.getElementById('fxQuickBtn')) {
     var q = document.createElement('button');
     q.type = 'button'; q.id = 'fxQuickBtn'; q.className = 'fx-btn-start fx-quick';
-    q.innerHTML = '&#9889; Create my plan now';
-    q.title = 'Skip the detailed questions and use sensible defaults. You can change your plan later.';
+    q.innerHTML = '&#9889; Buat plan sekarang';
+    q.title = 'Lewati pertanyaan detail dan pakai pengaturan standar. Plan bisa diganti kapan saja.';
     q.onclick = fxQuickStart;
     actions.parentNode.insertBefore(q, actions.nextSibling);
     var hint = document.createElement('div');
     hint.className = 'fx-p-tip'; hint.style.textAlign = 'center'; hint.style.fontSize = '0.72rem';
-    hint.textContent = 'Or tap Next to fine-tune goal, schedule, equipment and health screening.';
+    hint.textContent = 'Atau tekan Next untuk mengatur target, jadwal, alat, dan skrining kesehatan secara detail.';
     q.parentNode.insertBefore(hint, q.nextSibling);
   }
 }
@@ -11657,7 +11657,7 @@ function fxEstimateMinutes(w) {
   w.exercises.forEach(function (ex) {
     var sets = Number(ex.sets) || 1;
     var rest = fxRestFor(ex, w);
-    var work = /km|min/.test(String(ex.reps)) ? 300 : /m\b|steps/.test(String(ex.reps)) ? 60 : 40;
+    var work = /km|min/.test(String(ex.reps)) ? 300 : /m\b|steps|langkah/.test(String(ex.reps)) ? 60 : 40;
     if (/10 min/.test(String(ex.reps))) work = 600;
     sec += sets * (work + rest) * (ex.superset || ex.ss ? 1.6 : 1);
   });
@@ -11669,6 +11669,9 @@ function fxRestFor(ex, w) {
   var type = typeof getExerciseType === 'function' ? getExerciseType(ex) : ex.type;
   return type === 'compound' ? 120 : 75;
 }
+
+var FX_DAY_LABELS = { sun: 'Minggu', mon: 'Senin', tue: 'Selasa', wed: 'Rabu', thu: 'Kamis', fri: 'Jumat', sat: 'Sabtu' };
+function fxDayLabel(day) { var k = String(day || '').toLowerCase().slice(0, 3); return FX_DAY_LABELS[k] || String(day || ''); }
 
 function fxNextWorkout(data, workouts) {
   var today = getTodayInfo();
@@ -11696,15 +11699,15 @@ function renderTodayHero() {
   if (!workouts.length) { host.innerHTML = ''; return; }
   var today = getTodayInfo();
   var plan = PLAN_TYPES[getCurrentPlanId(data)];
-  var planChip = '<button class="fx-plan-chip" onclick="openPlanPicker()" title="Change plan">' + esc(plan.name) + ' plan &#9662;</button>';
+  var planChip = '<button class="fx-plan-chip" onclick="openPlanPicker()" title="Ganti plan">Plan ' + esc(plan.name) + ' &#9662;</button>';
   var tw = workouts.filter(function (w) { return w.id === today.workoutId; })[0];
   var next = fxNextWorkout(data, workouts);
   var target = tw || next;
   var html = '';
   if (!next) {
-    html += '<div class="fx-hero done"><div class="fx-hero-top"><span class="fx-eyebrow">Week complete</span>' + planChip + '</div>';
-    html += '<h2>Every session done 🎉</h2><div class="fx-hero-sub">Great work. Rest, eat well, and tap “Complete Week” to log it and start the next one.</div>';
-    html += '<div class="fx-hero-actions"><button class="fx-btn-start" onclick="completeWeek()">Complete week</button></div></div>';
+    html += '<div class="fx-hero done"><div class="fx-hero-top"><span class="fx-eyebrow">Minggu selesai</span>' + planChip + '</div>';
+    html += '<h2>Semua sesi selesai 🎉</h2><div class="fx-hero-sub">Kerja bagus. Istirahat, makan yang baik, lalu tekan “Complete Week” untuk mencatatnya dan memulai minggu berikutnya.</div>';
+    html += '<div class="fx-hero-actions"><button class="fx-btn-start" onclick="completeWeek()">Selesaikan minggu</button></div></div>';
     host.innerHTML = html; return;
   }
   var todayDone = tw && tw.exercises.every(function (ex, j) { return exerciseChecked(data, tw.id + '_' + j, ex); });
@@ -11713,19 +11716,19 @@ function renderTodayHero() {
   var doneCount = target.exercises.filter(function (ex, j) { return exerciseChecked(data, target.id + '_' + j, ex); }).length;
   var totalSets = target.exercises.reduce(function (a, ex) { return a + (Number(ex.sets) || 1); }, 0);
   html += '<div class="fx-hero' + (isRest ? ' rest' : '') + '"><div class="fx-hero-top"><span class="fx-eyebrow">' +
-    (isRest ? (todayDone ? 'Today’s session done · Up next' : 'Rest day · Up next') : 'Today · ' + esc(today.dayName)) + '</span>' + planChip + '</div>';
-  html += '<h2>' + esc(target.name) + '</h2><div class="fx-hero-sub">' + esc(target.subtitle || '') + (isRest ? ' · scheduled ' + esc(target.day || target.dayId || '') : '') + '</div>';
-  html += '<div class="fx-hero-stats"><div class="fx-stat"><b>' + target.exercises.length + '</b><span>Exercises</span></div><div class="fx-stat"><b>' + totalSets + '</b><span>Sets</span></div><div class="fx-stat"><b>~' + fxEstimateMinutes(target) + '</b><span>Minutes</span></div>' +
-    (doneCount ? '<div class="fx-stat"><b>' + doneCount + '/' + target.exercises.length + '</b><span>Done</span></div>' : '') + '</div>';
+    (isRest ? (todayDone ? 'Sesi hari ini selesai · Berikutnya' : 'Hari istirahat · Berikutnya') : 'Hari ini · ' + esc(fxDayLabel(today.dayName))) + '</span>' + planChip + '</div>';
+  html += '<h2>' + esc(target.name) + '</h2><div class="fx-hero-sub">' + esc(target.subtitle || '') + (isRest ? ' · jadwal ' + esc(fxDayLabel(target.day || target.dayId || '')) : '') + '</div>';
+  html += '<div class="fx-hero-stats"><div class="fx-stat"><b>' + target.exercises.length + '</b><span>Latihan</span></div><div class="fx-stat"><b>' + totalSets + '</b><span>Set</span></div><div class="fx-stat"><b>~' + fxEstimateMinutes(target) + '</b><span>Menit</span></div>' +
+    (doneCount ? '<div class="fx-stat"><b>' + doneCount + '/' + target.exercises.length + '</b><span>Selesai</span></div>' : '') + '</div>';
   html += '<div class="fx-preview-row">' + target.exercises.map(function (ex, j) {
     var info = fxFindExercise(target.id + '_' + j);
     var nm = info ? info.name : ex.name;
-    return '<button type="button" class="fx-preview" onclick="openExerciseDemo(\'' + target.id + '_' + j + '\')" title="How to: ' + esc(nm) + '">' + fxStaticSvg(nm, 0.5) + esc(nm.length > 26 ? nm.slice(0, 24) + '…' : nm) + '</button>';
+    return '<button type="button" class="fx-preview" onclick="openExerciseDemo(\'' + target.id + '_' + j + '\')" title="Cara melakukan: ' + esc(nm) + '">' + fxStaticSvg(nm, 0.5) + esc(nm.length > 26 ? nm.slice(0, 24) + '…' : nm) + '</button>';
   }).join('') + '</div>';
-  html += '<div class="fx-hero-actions"><button class="fx-btn-start" onclick="startWorkoutSession(\'' + target.id + '\')">&#9654; ' + (doneCount ? 'Continue workout' : (isRest ? 'Train anyway' : 'Start workout')) + '</button>';
-  if (isRest) html += '<button class="fx-btn-ghost" onclick="switchTab(\'warmup\')">Mobility &amp; recovery</button>';
+  html += '<div class="fx-hero-actions"><button class="fx-btn-start" onclick="startWorkoutSession(\'' + target.id + '\')">&#9654; ' + (doneCount ? 'Lanjutkan latihan' : (isRest ? 'Tetap latihan' : 'Mulai latihan')) + '</button>';
+  if (isRest) html += '<button class="fx-btn-ghost" onclick="switchTab(\'warmup\')">Mobilitas &amp; pemulihan</button>';
   html += '</div>';
-  if (isRest && !todayDone) html += '<div class="fx-p-tip">Rest days build fitness too: an easy walk, mobility work or light cardio is perfect.</div>';
+  if (isRest && !todayDone) html += '<div class="fx-p-tip">Hari istirahat juga membangun kebugaran: jalan santai, latihan mobilitas, atau kardio ringan sudah pas.</div>';
   html += '</div>';
   host.innerHTML = html;
 }
@@ -11741,7 +11744,7 @@ function fxEnhanceTracker() {
       sw.parentNode.insertBefore(b, sw);
     }
     var cb = document.getElementById('fxChangePlanBtn');
-    if (cb) cb.textContent = PLAN_TYPES[getCurrentPlanId(getData())].name + ' plan ▾';
+    if (cb) cb.textContent = 'Plan ' + PLAN_TYPES[getCurrentPlanId(getData())].name + ' ▾';
   } catch (e) { /* enhancements must never break the core tracker */ }
 }
 
@@ -11805,28 +11808,28 @@ function renderSession() {
   fxUnmountWithin(el);
   var it = fxCurrent();
   var bar = '<div class="fx-p-bar">' + S.items.map(function (x, i) { return '<i class="' + (x.done >= x.sets ? 'done' : (i === S.idx ? 'cur' : '')) + '"></i>'; }).join('') + '</div>';
-  var top = '<div class="fx-p-top"><button class="fx-x" aria-label="End workout" onclick="fxConfirmExit()">&times;</button><div class="fx-p-title"><b>' + esc(S.w.name) + '</b><span><span id="fxElapsed">' + fxFmt((Date.now() - S.start) / 1000) + '</span> · exercise ' + (S.idx + 1) + '/' + S.items.length + '</span></div>' +
-    '<button class="fx-btn-ghost" style="min-height:36px;padding:6px 12px;font-size:0.78rem;" onclick="openExerciseDemo(\'' + it.key + '\')">Form tips</button></div>';
+  var top = '<div class="fx-p-top"><button class="fx-x" aria-label="Akhiri latihan" onclick="fxConfirmExit()">&times;</button><div class="fx-p-title"><b>' + esc(S.w.name) + '</b><span><span id="fxElapsed">' + fxFmt((Date.now() - S.start) / 1000) + '</span> · latihan ' + (S.idx + 1) + '/' + S.items.length + '</span></div>' +
+    '<button class="fx-btn-ghost" style="min-height:36px;padding:6px 12px;font-size:0.78rem;" onclick="openExerciseDemo(\'' + it.key + '\')">Tips form</button></div>';
   var body = '', foot = '';
   if (S.phase === 'done') {
     var mins = Math.max(1, Math.round((Date.now() - S.start) / 60000));
     var exDone = S.items.filter(function (x) { return x.done >= x.sets; }).length;
-    body = '<div class="fx-done"><div class="medal">🏆</div><h2>Workout complete!</h2><div class="fx-hero-sub">' + esc(S.w.name) + ' is logged in your tracker.</div>' +
-      '<div class="fx-done-stats"><div><b>' + mins + '</b><span>Minutes</span></div><div><b>' + S.setsLogged + '</b><span>Sets</span></div><div><b>' + exDone + '/' + S.items.length + '</b><span>Exercises</span></div></div>' +
-      '<div class="fx-p-tip">Next: cool down for a few minutes and get a protein-rich meal in the next couple of hours.</div></div>';
-    foot = '<button class="fx-btn-start" onclick="fxCloseSession()">Finish</button>';
-    el.innerHTML = top.replace(/<button class="fx-btn-ghost"[\s\S]*?Form tips<\/button>/, '') + bar + '<div class="fx-p-body">' + body + '</div><div class="fx-p-foot">' + foot + '</div>';
+    body = '<div class="fx-done"><div class="medal">🏆</div><h2>Latihan selesai!</h2><div class="fx-hero-sub">' + esc(S.w.name) + ' sudah tercatat di tracker.</div>' +
+      '<div class="fx-done-stats"><div><b>' + mins + '</b><span>Menit</span></div><div><b>' + S.setsLogged + '</b><span>Set</span></div><div><b>' + exDone + '/' + S.items.length + '</b><span>Latihan</span></div></div>' +
+      '<div class="fx-p-tip">Selanjutnya: pendinginan beberapa menit dan makan makanan tinggi protein dalam beberapa jam ke depan.</div></div>';
+    foot = '<button class="fx-btn-start" onclick="fxCloseSession()">Selesai</button>';
+    el.innerHTML = top.replace(/<button class="fx-btn-ghost"[\s\S]*?Tips form<\/button>/, '') + bar + '<div class="fx-p-body">' + body + '</div><div class="fx-p-foot">' + foot + '</div>';
     return;
   }
   if (S.phase === 'rest') {
     var nx = S.restNext;
-    body = '<div class="fx-rest"><div class="fx-eyebrow" style="margin-bottom:12px;">Rest</div><div class="fx-ring"><svg viewBox="0 0 230 230"><circle cx="115" cy="115" r="100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12"/>' +
+    body = '<div class="fx-rest"><div class="fx-eyebrow" style="margin-bottom:12px;">Istirahat</div><div class="fx-ring"><svg viewBox="0 0 230 230"><circle cx="115" cy="115" r="100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12"/>' +
       '<circle id="fxRestRing" cx="115" cy="115" r="100" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (2 * Math.PI * 100).toFixed(1) + '" stroke-dashoffset="0"/></svg>' +
-      '<div class="num"><b id="fxRestNum">' + fxFmt((S.restEnd - Date.now()) / 1000) + '</b><span>Breathe · recover</span></div></div>' +
+      '<div class="num"><b id="fxRestNum">' + fxFmt((S.restEnd - Date.now()) / 1000) + '</b><span>Atur napas · pulihkan</span></div></div>' +
       '<div class="fx-rest-adj"><button onclick="fxAdjustRest(-15)">−15s</button><button onclick="fxAdjustRest(15)">+15s</button></div>';
-    if (nx) body += '<div class="fx-next"><div id="fxNextThumb"></div><div><small>Up next</small><b>' + esc(nx.label) + '</b><div style="color:var(--text-muted);font-size:0.78rem;">' + esc(nx.sub) + '</div></div></div>';
+    if (nx) body += '<div class="fx-next"><div id="fxNextThumb"></div><div><small>Berikutnya</small><b>' + esc(nx.label) + '</b><div style="color:var(--text-muted);font-size:0.78rem;">' + esc(nx.sub) + '</div></div></div>';
     body += '</div>';
-    foot = '<button class="fx-btn-start" onclick="fxEndRest()">Skip rest &rarr;</button>';
+    foot = '<button class="fx-btn-start" onclick="fxEndRest()">Lewati istirahat &rarr;</button>';
     el.innerHTML = top + bar + '<div class="fx-p-body">' + body + '</div><div class="fx-p-foot">' + foot + '</div>';
     if (nx) { var th = document.getElementById('fxNextThumb'); if (th) { th.innerHTML = fxStaticSvg(nx.name, 0.5); } }
     return;
@@ -11838,34 +11841,34 @@ function renderSession() {
   var title = isSs ? esc(it.name) + ' <span style="color:var(--text-muted);font-weight:500;">+</span> ' + esc(it.ss) : esc(it.name);
   body = '<div class="fx-p-stage" id="fxPlayerStage"></div>';
   body += '<div class="fx-p-name">' + title + '</div>';
-  body += '<div class="fx-p-target"><span class="fx-chip big">Set ' + setNo + ' of ' + it.sets + '</span><span class="fx-chip big">' + esc(ex.reps) + (/[a-z]/i.test(String(ex.reps)) ? '' : ' reps') + '</span>';
-  if (ex.rir && ex.rir !== '-' && !/race|hard/i.test(ex.rir)) body += '<span class="fx-chip" title="Reps in reserve: stop when you could still do this many more reps">' + esc(ex.rir) + ' reps in reserve</span>';
-  else if (ex.rir && /race|hard/i.test(ex.rir)) body += '<span class="fx-chip">Effort: ' + esc(ex.rir) + '</span>';
+  body += '<div class="fx-p-target"><span class="fx-chip big">Set ' + setNo + ' dari ' + it.sets + '</span><span class="fx-chip big">' + esc(ex.reps) + (/[a-z]/i.test(String(ex.reps)) ? '' : ' repetisi') + '</span>';
+  if (ex.rir && ex.rir !== '-' && /\d/.test(String(ex.rir))) body += '<span class="fx-chip" title="Reps in reserve (RIR): berhenti saat kamu masih sanggup melakukan sekian repetisi lagi">Sisakan ' + esc(ex.rir) + ' repetisi</span>';
+  else if (ex.rir && ex.rir !== '-') body += '<span class="fx-chip">Intensitas: ' + esc(ex.rir) + '</span>';
   if (ex.load) body += '<span class="fx-chip">' + esc(ex.load) + '</span>';
   body += '</div>';
   body += '<div class="fx-sets">' + Array.apply(null, Array(it.sets)).map(function (_, i) { return '<i class="' + (i < it.done ? 'done' : (i === it.done ? 'cur' : '')) + '">' + (i < it.done ? '✓' : (i + 1)) + '</i>'; }).join('') + '</div>';
-  if (!/km|min|\bm\b|steps/.test(String(ex.reps)) || /sled|carry|sandbag|wall/i.test(it.name)) {
+  if (!/km|min|\bm\b|steps|langkah/.test(String(ex.reps)) || /sled|carry|sandbag|wall/i.test(it.name)) {
     var parts = String(load || '').split('/');
     if (isSs) {
       body += fxLoadRow('A · ' + it.name, (parts[0] || '').trim(), 0) + fxLoadRow('B · ' + it.ss, (parts[1] || '').trim(), 1);
     } else {
-      body += fxLoadRow('Weight used', (load || '').trim(), -1);
+      body += fxLoadRow('Beban dipakai', (load || '').trim(), -1);
     }
   }
   if (it.note) body += '<div class="fx-p-tip">💡 ' + esc(it.note) + '</div>';
-  foot = '<button class="fx-btn-ghost" onclick="fxPrevExercise()" aria-label="Previous exercise"' + (S.idx === 0 ? ' disabled style="opacity:.4"' : '') + '>&larr;</button>' +
-    '<button class="fx-btn-start" onclick="fxCompleteSet()">&#10003; Complete set ' + setNo + '</button>' +
-    '<button class="fx-btn-ghost" onclick="fxSkipExercise()" aria-label="Skip exercise">Skip</button>';
+  foot = '<button class="fx-btn-ghost" onclick="fxPrevExercise()" aria-label="Latihan sebelumnya"' + (S.idx === 0 ? ' disabled style="opacity:.4"' : '') + '>&larr;</button>' +
+    '<button class="fx-btn-start" onclick="fxCompleteSet()">&#10003; Selesai set ' + setNo + '</button>' +
+    '<button class="fx-btn-ghost" onclick="fxSkipExercise()" aria-label="Lewati latihan">Lewati</button>';
   el.innerHTML = top + bar + '<div class="fx-p-body">' + body + '</div><div class="fx-p-foot">' + foot + '</div>';
   var p = fxMount(document.getElementById('fxPlayerStage'), it.name, { autoplay: true });
   p.playing = true; fxTick();
 }
 
 function fxLoadRow(label, val, idx) {
-  return '<div class="fx-load"><label><b>' + esc(label) + '</b>kg · saved to tracker</label>' +
-    '<button onclick="fxBumpLoad(' + idx + ', -2.5)" aria-label="Decrease 2.5 kg">−</button>' +
+  return '<div class="fx-load"><label><b>' + esc(label) + '</b>kg · tersimpan di tracker</label>' +
+    '<button onclick="fxBumpLoad(' + idx + ', -2.5)" aria-label="Kurangi 2,5 kg">−</button>' +
     '<input id="fxLoad' + idx + '" type="text" inputmode="decimal" placeholder="0" value="' + esc(val) + '" onchange="fxSaveLoad(' + idx + ', this.value)">' +
-    '<button onclick="fxBumpLoad(' + idx + ', 2.5)" aria-label="Increase 2.5 kg">+</button></div>';
+    '<button onclick="fxBumpLoad(' + idx + ', 2.5)" aria-label="Tambah 2,5 kg">+</button></div>';
 }
 function fxSaveLoad(idx, v) {
   var it = fxCurrent(); if (!it) return;
@@ -11894,7 +11897,7 @@ function fxCompleteSet() {
   S.restTotal = fxRestFor(it.ex, S.w);
   S.restEnd = Date.now() + S.restTotal * 1000;
   for (var b = 1; b <= 3; b++) delete S['beep' + b];
-  S.restNext = { name: nit.name, label: nit.name + (nit.ss ? ' + ' + nit.ss : ''), sub: 'Set ' + (nit.done + 1) + ' of ' + nit.sets + ' · ' + nit.ex.reps + (/[a-z]/i.test(String(nit.ex.reps)) ? '' : ' reps') };
+  S.restNext = { name: nit.name, label: nit.name + (nit.ss ? ' + ' + nit.ss : ''), sub: 'Set ' + (nit.done + 1) + ' dari ' + nit.sets + ' · ' + nit.ex.reps + (/[a-z]/i.test(String(nit.ex.reps)) ? '' : ' repetisi') };
   S.pendingIdx = nextIdx;
   S.phase = 'rest';
   renderSession();
@@ -11932,7 +11935,7 @@ function fxPrevExercise() {
 }
 function fxConfirmExit() {
   var S = FX_SESSION; if (!S) return;
-  if (S.phase === 'done' || S.setsLogged === 0 || window.confirm('End this workout? Completed exercises stay checked in your tracker.')) fxCloseSession();
+  if (S.phase === 'done' || S.setsLogged === 0 || window.confirm('Akhiri latihan ini? Latihan yang sudah selesai tetap tercentang di tracker.')) fxCloseSession();
 }
 function fxCloseSession() {
   var S = FX_SESSION;
@@ -11950,7 +11953,7 @@ function fxInit() {
   document.body.classList.add('fx-ready');
   fxInjectOnboarding();
   var tabTracker = document.querySelector('#tabTracker .tab-short');
-  if (tabTracker) tabTracker.textContent = 'Workout';
+  if (tabTracker) tabTracker.textContent = 'Latihan';
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (document.getElementById('fxDemoOverlay') && document.getElementById('fxDemoOverlay').classList.contains('open')) fxCloseOverlay('fxDemoOverlay');
