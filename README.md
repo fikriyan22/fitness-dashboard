@@ -57,7 +57,7 @@ Chrome only offers a real install (own icon, full screen, no address bar) on a s
 3. On the phone (same Wi-Fi), open Chrome and go to `chrome://flags/#unsafely-treat-insecure-origin-as-secure`. Enable it, enter `http://<computer-ip>:8090`, and relaunch Chrome. This is a developer setting for testing on a trusted home network only.
 4. Open `http://<computer-ip>:8090/`, log in, and tap **Pasang** on the banner (or Chrome menu ⋮ → **Install app**).
 
-Without step 3, Chrome's menu still offers **Add to Home screen**, which creates a shortcut that opens in the browser. For use outside your Wi-Fi, the server needs HTTPS on a public host; read the deployment limitations below first. Offline, the installed app opens its cached shell, but signing in and syncing need the server.
+Without step 3, Chrome's menu still offers **Add to Home screen**, which creates a shortcut that opens in the browser. For use outside your Wi-Fi, the server needs HTTPS on a public host: follow [DEPLOY.md](DEPLOY.md) and read the deployment limitations below. Offline, the installed app opens its cached shell, but signing in and syncing need the server.
 
 ## Configuration
 
@@ -69,7 +69,8 @@ The server reads **process environment variables only**. `.env.example` document
 | `FITNESS_PORT` | `8090` | TCP port; `0` selects an unused port for tests. |
 | `FITNESS_DATA_DIR` | `data` beside `server.py` | Private writable SQLite/archive directory; relative paths resolve from the working directory. |
 | `FITNESS_COACH_REGISTRATION_KEY` | unset | Operator-supplied coach signup key; signup disabled when unset. |
-| `FITNESS_OPEN_REGISTRATION` | on for loopback host, else off | `1` lets clients sign up without a coach invite; `0` requires an invite. |
+| `FITNESS_OPEN_REGISTRATION` | on for loopback host, else off | `1` lets clients sign up without a coach invite; `0` requires an invite. Set `0` explicitly behind a reverse proxy, where the app binds to loopback. |
+| `FITNESS_SECURE_COOKIES` | `0` | `1` marks session cookies `Secure` so browsers send them only over HTTPS; use it behind an HTTPS reverse proxy. |
 | `FITNESS_AI_URL` | unset | Full HTTP(S) chat completion endpoint, e.g. `https://provider.example/v1/chat/completions`. |
 | `FITNESS_AI_MODEL` | unset | Provider model identifier. |
 | `FITNESS_AI_API_KEY` | unset | Provider bearer credential. |
@@ -113,8 +114,8 @@ python3 scripts/verify_public.py --root /path/to/source-export --strict-tree --r
 
 ## Deployment limitations
 
-This is a local/self-hosted prototype, **not production-ready**. Python's development HTTP server provides no TLS, request throttling, comprehensive input/body limits, or hardened public signup controls. Cookies are HttpOnly/SameSite=Lax but lack Secure on this HTTP server. Session/state synchronization and multi-request read-modify-write operations are not designed for multiple workers or hostile concurrent traffic. Server and browser timezone differences can affect weekly rollover.
+This is a local/self-hosted prototype, **not production-ready**. Python's development HTTP server provides no TLS, request throttling, comprehensive input/body limits, or hardened public signup controls. Cookies are HttpOnly/SameSite=Lax; they are marked Secure only with `FITNESS_SECURE_COOKIES=1` behind an HTTPS proxy. Session/state synchronization and multi-request read-modify-write operations are not designed for multiple workers or hostile concurrent traffic. Server and browser timezone differences can affect weekly rollover.
 
 Only `/`, `/index.html`, `/master`, `/master/`, `/master.html`, `/apple-touch-icon.png`, `/icon-192.png`, `/icon-512.png`, `/manifest.webmanifest`, and `/sw.js` are served as static assets. All other static paths (including Python source, configuration, dotfiles, runtime databases, and directory listings) return 404 for GET and HEAD. Authentication and ownership checks protect the state APIs. This allowlist does not make the server production-hardened.
 
-Keep the default loopback binding. If you bind to any other address, leave `FITNESS_OPEN_REGISTRATION` unset or `0` so strangers cannot create accounts. Public exposure requires an independent security review, TLS/reverse proxy configuration, secure cookies, rate/body limits, CSRF/origin policy review, reliable backups and erasure policy, and concurrency design. Do not mount the repository/data directory as an unrestricted static web root. This work does not deploy or configure any service.
+Keep the default loopback binding. If you bind to any other address, leave `FITNESS_OPEN_REGISTRATION` unset or `0` so strangers cannot create accounts. Public exposure requires an independent security review, TLS/reverse proxy configuration, secure cookies, rate/body limits, CSRF/origin policy review, reliable backups and erasure policy, and concurrency design. Do not mount the repository/data directory as an unrestricted static web root. [DEPLOY.md](DEPLOY.md) describes a small trusted-group setup on a VPS (Caddy HTTPS, secure cookies, body limit, sandboxed systemd service, daily backups) and what it still leaves open, notably login throttling. This repository does not deploy or configure any service itself.

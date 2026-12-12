@@ -1,0 +1,15 @@
+[Unit]
+Description=Fitness Dashboard data backup
+
+[Service]
+Type=oneshot
+User=fitness
+Group=fitness
+EnvironmentFile=/etc/fitness-dashboard.env
+ExecStart=/usr/local/lib/fitness-dashboard/deploy/fitness-backup.sh
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# SQLite needs write access to the WAL index while copying the live database.
+ReadWritePaths=/var/lib/fitness-dashboard /var/backups/fitness-dashboard

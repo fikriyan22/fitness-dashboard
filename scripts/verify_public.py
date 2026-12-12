@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = (
     'server.py', 'db.py', 'prescription.py', 'index.html', 'master.html',
     'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'sw.js',
-    'README.md', 'AGENTS.md', 'CLAUDE.md',
+    'README.md', 'DEPLOY.md', 'AGENTS.md', 'CLAUDE.md',
     '.gitignore', '.env.example',
 )
 SCRIPT_FILES = (
@@ -26,7 +26,12 @@ SCRIPT_FILES = (
     'test_prescription_review.py', 'test_sqlite_migration.py',
     'test_public_http.py', 'test_public_validator.py', 'verify_public.py',
 )
-MANIFEST = ROOT_FILES + tuple('scripts/' + name for name in SCRIPT_FILES)
+DEPLOY_FILES = (
+    'Caddyfile', 'fitness-dashboard.service', 'fitness-backup.sh',
+    'fitness-backup.service', 'fitness-backup.timer',
+)
+SUBDIRS = {'scripts': SCRIPT_FILES, 'deploy': DEPLOY_FILES}
+MANIFEST = ROOT_FILES + tuple(f'{folder}/{name}' for folder, names in SUBDIRS.items() for name in names)
 # Do not display matching values: findings may contain secrets.
 RULES = (
     ('host-private absolute path', r'/(?:root|home|opt|srv|mnt|Users)/[\w.-]+'),
@@ -114,10 +119,10 @@ def validate(root, strict_tree=False, require_node=False):
         for path in root.iterdir():
             if path.name == '.git':
                 continue
-            if path.name == 'scripts' and path.is_dir() and not path.is_symlink():
-                for script in path.iterdir():
-                    if 'scripts/' + script.name not in MANIFEST:
-                        findings.append('scripts/: extra publication artifact')
+            if path.name in SUBDIRS and path.is_dir() and not path.is_symlink():
+                for child in path.iterdir():
+                    if f'{path.name}/{child.name}' not in MANIFEST:
+                        findings.append(f'{path.name}/: extra publication artifact')
             elif path.name not in ROOT_FILES:
                 findings.append('Root contains an extra publication artifact')
     return findings, bool(node)

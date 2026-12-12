@@ -1,0 +1,22 @@
+# Caddy site for the Fitness Dashboard. Caddy obtains and renews the HTTPS
+# certificate automatically once the domain's DNS points at this server.
+# Replace fitness.example with your own domain name.
+fitness.example {
+	encode zstd gzip
+
+	# Reject oversized request bodies before they reach the Python server.
+	request_body {
+		max_size 10MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# The dashboard listens on loopback only; Caddy is the public entry point.
+	reverse_proxy 127.0.0.1:8090
+}

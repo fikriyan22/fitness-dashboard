@@ -457,15 +457,29 @@ def get_session_user(handler):
     return entry.get("username")
 
 
+def secure_cookies_enabled():
+    """FITNESS_SECURE_COOKIES=1 marks session cookies Secure (HTTPS proxy deployments)."""
+    raw = os.environ.get("FITNESS_SECURE_COOKIES", "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("", "0", "false", "no", "off"):
+        return False
+    raise ValueError("FITNESS_SECURE_COOKIES must be 1/0, true/false, yes/no or on/off")
+
+
+def _cookie_attributes():
+    return "; HttpOnly; Path=/; SameSite=Lax" + ("; Secure" if secure_cookies_enabled() else "")
+
+
 def set_session_cookie(handler, token, max_age=30*86400):
     """Set the session cookie header."""
-    cookie = f"session_token={token}; HttpOnly; Path=/; Max-Age={max_age}; SameSite=Lax"
+    cookie = f"session_token={token}; Max-Age={max_age}" + _cookie_attributes()
     handler.send_header("Set-Cookie", cookie)
 
 
 def clear_session_cookie(handler):
     """Clear the session cookie."""
-    cookie = "session_token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax"
+    cookie = "session_token=; Max-Age=0" + _cookie_attributes()
     handler.send_header("Set-Cookie", cookie)
 
 # --------------- Invite code helpers ---------------
@@ -1470,6 +1484,7 @@ def run():
     # Validate explicit configuration before creating runtime data.
     ai_provider_chain()
     open_registration_enabled()
+    secure_cookies_enabled()
     if not 1 <= int(os.environ.get("FITNESS_AI_TIMEOUT", "60")) <= 600:
         raise ValueError("FITNESS_AI_TIMEOUT must be between 1 and 600 seconds")
     db.set_db_path(DB_PATH)
@@ -1480,6 +1495,7 @@ def run():
     host, port = server.server_address[0], server.server_address[1]
     print(f"Open {host}:{port}/ in a browser (athlete), or {host}:{port}/master (coach)", flush=True)
     print("Self-registration without invite: " + ("on" if open_registration_enabled() else "off"), flush=True)
+    print("Secure session cookies (HTTPS only): " + ("on" if secure_cookies_enabled() else "off"), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
