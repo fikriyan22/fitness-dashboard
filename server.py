@@ -572,6 +572,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         '/': 'index.html', '/index.html': 'index.html',
         '/master': 'master.html', '/master/': 'master.html',
         '/master.html': 'master.html', '/apple-touch-icon.png': 'apple-touch-icon.png',
+        '/manifest.webmanifest': 'manifest.webmanifest', '/sw.js': 'sw.js',
+        '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png',
+    }
+    # Explicit types for assets the standard mimetypes table may not know.
+    STATIC_TYPES = {
+        'manifest.webmanifest': 'application/manifest+json',
+        'sw.js': 'text/javascript; charset=utf-8',
     }
 
     def send_head(self):
@@ -586,7 +593,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             return None
         stream = open(path, 'rb')
         self.send_response(200)
-        self.send_header('Content-Type', self.guess_type(path))
+        self.send_header('Content-Type', self.STATIC_TYPES.get(asset) or self.guess_type(path))
         self.send_header('Content-Length', str(os.fstat(stream.fileno()).st_size))
         self.end_headers()
         return stream

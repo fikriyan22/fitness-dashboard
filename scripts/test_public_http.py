@@ -56,6 +56,23 @@ class PublicHTTPTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def assertPwaAssets(self):
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+        try:
+            for path, ctype in (('/manifest.webmanifest', 'application/manifest+json'), ('/sw.js', 'text/javascript'),
+                                ('/icon-192.png', 'image/png'), ('/icon-512.png', 'image/png')):
+                conn.request('GET', path)
+                response = conn.getresponse()
+                payload = response.read()
+                self.assertTrue(response.getheader('Content-Type', '').startswith(ctype), path)
+                if path == '/manifest.webmanifest':
+                    manifest = json.loads(payload)
+                    self.assertEqual(manifest['start_url'], '/')
+                    self.assertEqual(manifest['display'], 'standalone')
+                    self.assertEqual({i['sizes'] for i in manifest['icons']}, {'192x192', '512x512'})
+        finally:
+            conn.close()
+
     def register_coach(self, name, key):
         status, body, cookie = self.request('POST', '/api/coach/register', {
             'username': name, 'password': self.password, 'registration_key': key,
@@ -110,9 +127,11 @@ class PublicHTTPTests(unittest.TestCase):
                     self.assertEqual(conn.execute('SELECT COUNT(*) FROM users').fetchone()[0], 0)
                 self.stop_server()
                 self.start_server(data, key)
-                for path in ('/', '/index.html', '/master', '/master/', '/master.html', '/apple-touch-icon.png'):
+                for path in ('/', '/index.html', '/master', '/master/', '/master.html', '/apple-touch-icon.png',
+                             '/manifest.webmanifest', '/sw.js', '/icon-192.png', '/icon-512.png'):
                     self.assertEqual(self.request('GET', path)[0], 200, path)
                     self.assertEqual(self.request('HEAD', path)[0], 200, path)
+                self.assertPwaAssets()
                 for path in ('/server.py', '/db.py', '/prescription.py', '/README.md', '/AGENTS.md',
                              '/CLAUDE.md', '/.env', '/.env.example', '/.git/config', '/scripts/',
                              '/output/task.json', '/data/', '/data/fitness.db', '/fitness.db',

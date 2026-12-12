@@ -6,6 +6,7 @@ Use --strict-tree on the final source-only export to reject additional files.
 JavaScript syntax is checked with installed Node, without packages or network.
 """
 import argparse
+import json
 import re
 import shutil
 import struct
@@ -16,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = (
     'server.py', 'db.py', 'prescription.py', 'index.html', 'master.html',
-    'apple-touch-icon.png', 'README.md', 'AGENTS.md', 'CLAUDE.md',
+    'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'sw.js',
+    'README.md', 'AGENTS.md', 'CLAUDE.md',
     '.gitignore', '.env.example',
 )
 SCRIPT_FILES = (
@@ -62,18 +64,19 @@ def scan_text(relative, source):
 def scan_png(path):
     """Permit pixel chunks only; reject text, EXIF and other ancillary metadata."""
     data = path.read_bytes()
+    name = path.name
     if data[:8] != b'\x89PNG\r\n\x1a\n':
-        return ['apple-touch-icon.png: invalid PNG']
+        return [f'{name}: invalid PNG']
     pos = 8
     while pos + 12 <= len(data):
         size = struct.unpack('>I', data[pos:pos + 4])[0]
         kind = data[pos + 4:pos + 8]
         if kind not in (b'IHDR', b'IDAT', b'IEND', b'PLTE', b'tRNS', b'gAMA', b'sRGB', b'cHRM'):
-            return ['apple-touch-icon.png: unreviewed metadata chunk']
+            return [f'{name}: unreviewed metadata chunk']
         pos += size + 12
         if kind == b'IEND':
-            return [] if pos == len(data) else ['apple-touch-icon.png: trailing data']
-    return ['apple-touch-icon.png: incomplete PNG']
+            return [] if pos == len(data) else [f'{name}: trailing data']
+    return [f'{name}: incomplete PNG']
 
 
 def validate(root, strict_tree=False, require_node=False):
@@ -91,6 +94,15 @@ def validate(root, strict_tree=False, require_node=False):
             continue
         source = path.read_text(encoding='utf-8')
         findings.extend(scan_text(relative, source))
+        if relative.endswith('.webmanifest'):
+            try:
+                json.loads(source)
+            except ValueError:
+                findings.append(f'{relative}: invalid JSON')
+        if relative.endswith('.js') and node:
+            result = subprocess.run([node, '--check', str(path)], capture_output=True, text=True)
+            if result.returncode:
+                findings.append(f'{relative}: JavaScript syntax failed (exit {result.returncode})')
         if relative.endswith('.html') and node:
             blocks = re.findall(r'<script\b[^>]*>([\s\S]*?)</script>', source, re.I)
             for i, block in enumerate(blocks, 1):
