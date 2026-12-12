@@ -234,6 +234,22 @@ def write_templates(data):
 COACH_REGISTRATION_KEY = os.environ.get("FITNESS_COACH_REGISTRATION_KEY", "")
 
 
+def open_registration_enabled():
+    """Whether clients may self-register without a coach invite.
+
+    FITNESS_OPEN_REGISTRATION=1/0 is explicit. When unset, open registration
+    is enabled only for a loopback bind address (personal local use).
+    """
+    raw = os.environ.get("FITNESS_OPEN_REGISTRATION", "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    if raw:
+        raise ValueError("FITNESS_OPEN_REGISTRATION must be 1/0, true/false, yes/no or on/off")
+    return BIND_ADDR in ("127.0.0.1", "localhost", "::1")
+
+
 def env_key(name):
     """Read only the explicitly named process environment variable."""
     return os.environ.get(name) if name else None
@@ -608,6 +624,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
         if parsed.path in self.STATIC_ASSETS:
             return super().do_GET()
+
+        if parsed.path == "/api/config":
+            self._json_response(200, {
+                "ok": True,
+                "open_registration": open_registration_enabled(),
+                "coach_registration": bool(COACH_REGISTRATION_KEY),
+            })
+            return
 
         if parsed.path == "/api/me":
             username = get_session_user(self)
@@ -1245,13 +1269,16 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 self._json_response(400, {"ok": False, "error": "Password must be at least 12 characters"})
                 return
 
-            # Closed registration: invite code is REQUIRED
-            if not invite_code:
+            # An invite links the client to a coach. Without one, registration
+            # is allowed only when open (personal) registration is enabled.
+            coach_username = None
+            if invite_code:
+                coach_username, inv_err = validate_invite_code(invite_code)
+                if not coach_username:
+                    self._json_response(400, {"ok": False, "error": inv_err})
+                    return
+            elif not open_registration_enabled():
                 self._json_response(400, {"ok": False, "error": "Invite code required to register"})
-                return
-            coach_username, inv_err = validate_invite_code(invite_code)
-            if not coach_username:
-                self._json_response(400, {"ok": False, "error": inv_err})
                 return
 
             users = read_users()
@@ -1435,6 +1462,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 def run():
     # Validate explicit configuration before creating runtime data.
     ai_provider_chain()
+    open_registration_enabled()
     if not 1 <= int(os.environ.get("FITNESS_AI_TIMEOUT", "60")) <= 600:
         raise ValueError("FITNESS_AI_TIMEOUT must be between 1 and 600 seconds")
     db.set_db_path(DB_PATH)
@@ -1442,6 +1470,9 @@ def run():
     load_sessions()
     server = ThreadingHTTPServer((BIND_ADDR, PORT), DashboardHandler)
     print(f"Fitness Dashboard listening on {server.server_address[0]}:{server.server_address[1]}", flush=True)
+    host, port = server.server_address[0], server.server_address[1]
+    print(f"Open {host}:{port}/ in a browser (athlete), or {host}:{port}/master (coach)", flush=True)
+    print("Self-registration without invite: " + ("on" if open_registration_enabled() else "off"), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
