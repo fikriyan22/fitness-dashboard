@@ -37,6 +37,7 @@ Stop this instance with Ctrl-C. Restart with the same data directory to retain a
 - A **Today** card shows the scheduled session (or the next one on rest days) with a one-tap **Mulai latihan** ("start workout") button.
 - Guided workout mode: one exercise at a time with set counter, weight entry saved to the tracker, an automatic rest timer (beep and vibration where supported), and a summary at the end.
 - Mobile layout with bottom navigation.
+- Installable web app (PWA): web app manifest, app icons, and a service worker that caches only the app shell (never `/api/` data). Chrome on Android shows an in-app **Pasang** ("install") banner when installation is available.
 - The plan, demo, Today card, and guided-mode copy is in Indonesian; exercise names stay in common gym English.
 
 - Multiple accounts, salted PBKDF2 password hashes, cookie sessions, login/logout, and persisted sessions.
@@ -46,6 +47,17 @@ Stop this instance with Ctrl-C. Restart with the same data directory to retain a
 - Optional OpenAI-compatible prescription generation with intake filtering, equipment checks, structured validation, and at most one repair of invalid output. Failed AI generation preserves the previous program.
 
 Starter exercises and meal examples are generic templates. Measurements, scan dates, personal notes, working weights, goals, and history are not prepopulated from any person. Calculated nutrition and goal estimates are planning aids, not measured health data or medical advice. Confirm equipment, exercise choices, loads, and any restrictions yourself; seek qualified advice for health concerns.
+
+## Install on an Android phone
+
+Chrome only offers a real install (own icon, full screen, no address bar) on a secure origin: HTTPS, or `localhost` on the same device.
+
+1. Run the server on a computer and make your account first on `http://127.0.0.1:8090/`.
+2. Restart it reachable from your Wi-Fi: `FITNESS_HOST=0.0.0.0 python3 server.py`, and find the computer's local IP address.
+3. On the phone (same Wi-Fi), open Chrome and go to `chrome://flags/#unsafely-treat-insecure-origin-as-secure`. Enable it, enter `http://<computer-ip>:8090`, and relaunch Chrome. This is a developer setting for testing on a trusted home network only.
+4. Open `http://<computer-ip>:8090/`, log in, and tap **Pasang** on the banner (or Chrome menu ⋮ → **Install app**).
+
+Without step 3, Chrome's menu still offers **Add to Home screen**, which creates a shortcut that opens in the browser. For use outside your Wi-Fi, the server needs HTTPS on a public host; read the deployment limitations below first. Offline, the installed app opens its cached shell, but signing in and syncing need the server.
 
 ## Configuration
 
@@ -103,6 +115,6 @@ python3 scripts/verify_public.py --root /path/to/source-export --strict-tree --r
 
 This is a local/self-hosted prototype, **not production-ready**. Python's development HTTP server provides no TLS, request throttling, comprehensive input/body limits, or hardened public signup controls. Cookies are HttpOnly/SameSite=Lax but lack Secure on this HTTP server. Session/state synchronization and multi-request read-modify-write operations are not designed for multiple workers or hostile concurrent traffic. Server and browser timezone differences can affect weekly rollover.
 
-Only `/`, `/index.html`, `/master`, `/master/`, `/master.html`, and `/apple-touch-icon.png` are served as static assets. All other static paths (including Python source, configuration, dotfiles, runtime databases, and directory listings) return 404 for GET and HEAD. Authentication and ownership checks protect the state APIs. This allowlist does not make the server production-hardened.
+Only `/`, `/index.html`, `/master`, `/master/`, `/master.html`, `/apple-touch-icon.png`, `/icon-192.png`, `/icon-512.png`, `/manifest.webmanifest`, and `/sw.js` are served as static assets. All other static paths (including Python source, configuration, dotfiles, runtime databases, and directory listings) return 404 for GET and HEAD. Authentication and ownership checks protect the state APIs. This allowlist does not make the server production-hardened.
 
 Keep the default loopback binding. If you bind to any other address, leave `FITNESS_OPEN_REGISTRATION` unset or `0` so strangers cannot create accounts. Public exposure requires an independent security review, TLS/reverse proxy configuration, secure cookies, rate/body limits, CSRF/origin policy review, reliable backups and erasure policy, and concurrency design. Do not mount the repository/data directory as an unrestricted static web root. This work does not deploy or configure any service.

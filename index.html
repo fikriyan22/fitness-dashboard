@@ -9,6 +9,7 @@
 <title>Athletic Protocol - Training &amp; Nutrition</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='20' fill='%2309090b' stroke='rgba(255,255,255,0.1)' stroke-width='2'/%3E%3Cpath d='M50 16 L80 46 L68 58 L50 40 L32 58 L20 46 Z' fill='%2310b981'/%3E%3Cpath d='M50 48 L74 72 L62 84 L50 72 L38 84 L26 72 Z' fill='%23f4f4f5'/%3E%3Ccircle cx='50' cy='44' r='3.5' fill='%2309090b' stroke='%2310b981' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
 
 /* ---------- Design Tokens & Anti-Slop Core Variables ---------- */
@@ -10531,6 +10532,16 @@ if (document.readyState === 'loading') {
   font-size: 0.72rem; font-weight: 600; cursor: pointer; font-family: var(--font-sans);
 }
 .fx-plan-chip:hover { border-color: var(--border-hover); color: var(--text-primary); }
+#fxInstallBar {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: var(--radius-md);
+  background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--text-secondary); font-size: 0.8rem;
+}
+#fxInstallBar img { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
+#fxInstallBar .grow { flex: 1; line-height: 1.3; }
+#fxInstallBar b { color: var(--text-primary); display: block; font-size: 0.85rem; }
+#fxInstallBar button { min-height: 36px; padding: 6px 12px; border-radius: var(--radius-pill); font-weight: 700; font-size: 0.78rem; cursor: pointer; font-family: var(--font-sans); }
+#fxInstallBar .go { background: var(--emerald); color: #04110c; border: none; }
+#fxInstallBar .later { background: transparent; color: var(--text-muted); border: 1px solid var(--border-default); }
 .fx-hero h2 { margin: 2px 0 4px; font-size: 1.45rem; font-weight: 750; letter-spacing: -0.01em; color: var(--text-primary); }
 .fx-hero-sub { color: var(--text-secondary); font-size: 0.84rem; margin-bottom: 12px; }
 .fx-hero-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -11733,9 +11744,43 @@ function renderTodayHero() {
   host.innerHTML = html;
 }
 
+/* ---------- Install as an app (Android/Chrome) ---------- */
+var fxInstallPrompt = null;
+function fxInstallDismissed() { try { return localStorage.getItem('fx_install_dismissed') === '1'; } catch (e) { return false; } }
+function fxRenderInstallBar() {
+  var tracker = document.getElementById('contentTracker');
+  var bar = document.getElementById('fxInstallBar');
+  if (!fxInstallPrompt || fxInstallDismissed() || !tracker) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'fxInstallBar';
+    bar.innerHTML = '<img src="/icon-192.png" alt=""><div class="grow"><b>Pasang sebagai aplikasi</b>Buka langsung dari layar utama HP, layar penuh tanpa browser.</div>' +
+      '<button type="button" class="later" onclick="fxDismissInstall()">Nanti</button><button type="button" class="go" onclick="fxInstallApp()">Pasang</button>';
+  }
+  if (bar.parentNode !== tracker || tracker.firstChild !== bar) tracker.insertBefore(bar, tracker.firstChild);
+}
+function fxInstallApp() {
+  if (!fxInstallPrompt) return;
+  var ev = fxInstallPrompt; fxInstallPrompt = null;
+  ev.prompt();
+  Promise.resolve(ev.userChoice).then(function () { fxRenderInstallBar(); }).catch(function () { fxRenderInstallBar(); });
+}
+function fxDismissInstall() {
+  try { localStorage.setItem('fx_install_dismissed', '1'); } catch (e) {}
+  fxRenderInstallBar();
+}
+function fxSetupInstall() {
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); fxInstallPrompt = e; fxRenderInstallBar(); });
+  window.addEventListener('appinstalled', function () { fxInstallPrompt = null; fxRenderInstallBar(); showToast('Aplikasi terpasang ✓'); });
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/sw.js').catch(function () { /* the app still works without offline support */ });
+  }
+}
+
 function fxEnhanceTracker() {
   try {
     renderTodayHero();
+    fxRenderInstallBar();
     var sw = document.getElementById('locationSwitcher');
     if (sw && !document.getElementById('fxChangePlanBtn')) {
       var b = document.createElement('button');
@@ -11951,6 +11996,7 @@ function fxCloseSession() {
 function fxInit() {
   try { FX_REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
   document.body.classList.add('fx-ready');
+  fxSetupInstall();
   fxInjectOnboarding();
   var tabTracker = document.querySelector('#tabTracker .tab-short');
   if (tabTracker) tabTracker.textContent = 'Latihan';
